@@ -135,8 +135,8 @@ export function buildFx(parent) {
   const formTex = canvasTex(512, 360, () => { }); own.push(formTex);
   const paintForm = ok => formTex.repaint((x, w, h) => {
     x.fillStyle = '#FFFDF6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#10231F'; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20); font(x, 54); x.fillStyle = '#10231F'; x.fillText('請　購　單', w / 2, 56);
-    x.lineWidth = 3; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(30, 100 + i * 60); x.lineTo(w - 30, 100 + i * 60); x.stroke(); }
-    font(x, 32); x.textAlign = 'left'; ['新螢幕', '椅子　12 張', '咖啡機　一台'].forEach((t, i) => x.fillText(t, 44, 132 + i * 60)); x.textAlign = 'center';
+    x.lineWidth = 3; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(30, 98 + i * 40); x.lineTo(w - 30, 98 + i * 40); x.stroke(); }
+    font(x, 28); x.textAlign = 'left'; ['新螢幕', '椅子　12 張', '咖啡機　一台', 'Ansys', '機械手臂', 'Adobe'].forEach((t, i) => x.fillText(t, 44, 119 + i * 40)); // 跟核准清單同六項 x.textAlign = 'center';
     if (ok) { x.save(); x.translate(370, 210); x.rotate(-.18); x.strokeStyle = x.fillStyle = '#E2392A'; x.lineWidth = 12; x.strokeRect(-104, -58, 208, 116); font(x, 88); x.fillText('核准', 0, 5); x.restore(); }
   });
   const form = new THREE.Mesh(planeG, basic({ map: formTex, polygonOffset: true, polygonOffsetFactor: -3, toneMapped: true, color: '#E8ECF4' })); form.rotation.x = -Math.PI / 2; form.scale.set(1.7, 1.2, 1); form.visible = false; root.add(form);

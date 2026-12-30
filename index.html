@@ -12,9 +12,9 @@
 <meta name="description" content="第三人稱 3D 跑酷遊戲。你是 digital twin 工程師，前面是爛 CAD，後面是老闆，他今天就要。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="base.css?v=1231k">
-<link rel="stylesheet" href="style.css?v=1231k">
-<link rel="stylesheet" href="fight.css?v=1231k">
+<link rel="stylesheet" href="base.css?v=1231m">
+<link rel="stylesheet" href="style.css?v=1231m">
+<link rel="stylesheet" href="fight.css?v=1231m">
 </head>
 <body>
 <canvas id="c" aria-label="遊戲畫面"></canvas>
@@ -106,7 +106,7 @@
     <form id="nickform">
       <label for="nick">暱稱，最多 12 個字</label>
       <input id="nick" maxlength="24" autocomplete="off">
-      <p class="board-note">能打開這個遊戲的人都看得到你的暱稱和成績</p>
+      <p class="board-note">所有玩家都看得到你的暱稱和成績，請不要用本名。之後可以在排行榜撤下</p>
       <div class="row"><button id="nickgo" type="submit">上榜</button><button id="nickno" type="button" class="plain">不上榜</button></div>
     </form>
   </main>
@@ -152,6 +152,6 @@
   else setTimeout(() => say('還在載入。如果等很久，請重新整理一次。'), 20000);
 })();
 </script>
-<script type="module" src="src-1231k/main.js"></script>
+<script type="module" src="src-1231m/main.js"></script>
 </body>
 </html>

@@ -146,7 +146,7 @@ const SEQ = {
       if (on(5.3)) { { const T = tall(), o = T ? 0 : 1.0; shot(b.x - f * 1.05 + o, 1.7, T ? 11.4 : 6.8, b.x - f * 1.05 + o, T ? .1 : 1.6, 0, 42, 2.2); } pinB('look', { talk: true, brow: -14, lid: .2 }, 8); X.hud.say('那明天早上給我。', 2.4, 'big'); snd('boss_low', 'bossin'); pinP('win', 14); }
       if (t > 4.1 && Math.random() < dt * 26) X.fx.cubes.emit(b.x - f * 1 + (Math.random() - .5) * 9, 5.4, -1.5 + Math.random() * 2.5, ['#FFBE2E', '#E2392A', '#2F9E8B', '#D1009A', '#fff', '#8CC4EA'], 1, { dy: -.1, v: 1.5, s: .15, l: 2.6, g: 2.4 });
       if (t > 5.3) { const q = Math.abs(Math.sin((t - 5.3) * 6)); p.y = q * .42; if (Math.floor((t - 5.3) * 1.9) !== Math.floor((t - dt - 5.3) * 1.9)) X.st.cheer(4.5); }
-      if (on(6.2)) { X.hud.approve(['新螢幕', '椅子 12 張', '咖啡機一台']); snd('list', 'cof'); }
+      if (on(6.2)) { X.hud.approve(['新螢幕', '椅子 12 張', '咖啡機一台', 'Ansys', '機械手臂', 'Adobe']); snd('list', 'cof'); }
       if (on(9.4)) X.finish('win');
     },
   },
