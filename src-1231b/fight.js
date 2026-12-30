@@ -11,8 +11,9 @@ import { buildFx } from './fight_fx.js';
 import { buildHud } from './fight_hud.js';
 import { F, p, b, I, X, TUNE, resetFight, press, snd, shake, freeze, mood, hurt, perfect, isPerfect, guarding, gain, comboUp, comboEnd } from './fight_core.js';
 import { stepPlayer, animPlayer, YAW } from './fight_player.js';
-import { stepBoss, animBoss, hookReact, dizzy, startAct } from './fight_ai.js';
-import { play, stepSeq, skip, canSkip, makeCup } from './fight_seq.js';
+import { stepBoss, animBoss, hookReact, dizzy, startAct, worship, wake } from './fight_ai.js';
+import { play, stepSeq, skip, canSkip, makeCup, GOD } from './fight_seq.js';
+import { buildGod } from './gpu.js';
 
 const ENV = { sky: '#121B3C', fog: [26, 60], hemi: ['#B4C2FF', '#5A4A66', 1.7], sun: { color: '#FFE2B4', intensity: 2.7, offset: [-4, 13, 10] }, exposure: 1.14, fill: ['#7FA6FF', 2.6] };
 const ENV2 = { sky: '#101E22', hemi: ['#BFE6D4', '#46524E', 1.65], sun: { color: '#F2F6DC', intensity: 2.6, offset: [4, 13, 10] }, fill: ['#5FE0AC', 2.4] };
@@ -119,7 +120,17 @@ function popFake(e) { // 打到假的：爆開，還附免責聲明
 function cloneEnd() { X.cloneOn = false; b.hitting = 0; for (const e of ents) if (e.fake && e.alive) burst(e); ents = []; }
 function nearest() { if (!X.cloneOn) return b; let r = b, d = 99; for (const e of ents) if (e.alive && Math.abs(e.x - p.x) < d) { d = Math.abs(e.x - p.x); r = e.real ? b : e; } return r; }
 const targets = () => !X.cloneOn ? ONLY : X.cloneReady ? ents.filter(e => e.alive).map(e => e.real ? b : e) : [];
-function clearShots() { if (X.cloneOn) cloneEnd(); const fx = X.fx; for (const q of fx.pies) { q.alive = false; q.g.visible = false; } for (const j of fx.junk) { j.alive = false; j.m.visible = false; } fx.stamp.visible = fx.warn.visible = fx.spot.visible = fx.drawing.visible = fx.cord.visible = false; }
+/* ================= 顯卡大神（一場一次） ================= */
+function summon() { if (F.godUsed || !F.live || F.seq || F.lost || b.hp <= 0) return; F.godUsed = true; play('summon'); }
+function godStep(sim, real) {
+  if (!(F.godT > 0)) { if (!F.godUsed && !F.godTip && F.live && p.hp < 40) { F.godTip = true; X.hud.god('call'); X.hud.hint(['E'], ['召喚'], '快撐不住了，召喚顯卡大神', 2.6, true); } return; }
+  F.godT -= real; X.fx.rays.material.opacity = .3; if (b.st !== 'worship' && b.st !== 'lock') worship();   // 放完大絕之後繼續跪
+  p.glow = .045 + Math.sin(F.real * 14) * .03; X.st.glow(11 + Math.sin(F.real * 9) * 3, '#FFBE2E', X.god.st.x, 2.8, -1.2);
+  if (Math.random() < sim * 26) X.fx.cubes.emit(p.x + (Math.random() - .5) * 1.4, .2, .6, ['#FFBE2E', '#FFF3C8'], 1, { dy: 1, v: 3.4, sp: .2, s: .1, l: .6, g: 0 });
+  X.hud.inv(F.godT / GOD, Math.ceil(F.godT)); if (F.godT <= 0) endGod();
+}
+function endGod() { if (!F.godUsed || F.godT === undefined) return; F.godT = undefined; p.glow = 0; p.inv = Math.max(p.inv, .5); X.god.hide(); X.fx.rays.visible = false; X.st.glow(0, '#FFBE2E', 0, 0, 0); X.st.light(1, 3); X.hud.inv(0); snd('god_bye', 'orb'); wake(); }
+function clearShots() { endGod(); if (X.cloneOn) cloneEnd(); const fx = X.fx; for (const q of fx.pies) { q.alive = false; q.g.visible = false; } for (const j of fx.junk) { j.alive = false; j.m.visible = false; } fx.stamp.visible = fx.warn.visible = fx.spot.visible = fx.drawing.visible = fx.cord.visible = false; }
 
 /* ================= 鏡頭 ================= */
 const C = { want: null, now: [0, 1.9, 9, 0, 1.8, 0, 34], k: 0 };
@@ -165,21 +176,22 @@ export const FIGHT = {
   get musicFps() { return F.seq ? 50 : p.hp < 27 ? 60 : 90; },
   state: { F, p, b, I, X, startAct, play }, // 測試與機器人用
 
-  start() {
+  start(lv) {
     if (saved) this.dispose();
     this.done = false; this.result = null;
     saved = { env: { ...env.now }, bend: U.uBend.value, hidden: scene.children.filter(o => !o.isLight && o !== hero).map(o => [o, o.visible]) };
     saved.hidden.forEach(([o]) => { o.visible = false; });
     U.uBend.value = 0; applyEnv(ENV); moveSun(0); cam.clearViewOffset();
     resetFight(Math.min(losses, 3)); if (narrow()) F.half = TUNE.halfNarrow;
+    F.bossK *= lv?.bossK ?? 1; F.ease *= lv?.dmgK ?? 1; b.hp = b.max = b.max * (lv?.bossK ?? 1); // 難度
     X.env = ENV; X.env2 = ENV2;
     X.st = buildStage(); X.fx = buildFx(X.st.root); X.bo = buildBoss(); scene.add(X.bo.g); clones = buildClones(X.bo); for (const c of clones) X.st.root.add(c.g);
-    X.hr = buildFighter(); X.cup = makeCup(X.st.root); X.fx.junk.forEach((j, i) => { j.i = i; });
+    X.hr = buildFighter(); X.god = buildGod(); X.cup = makeCup(X.st.root); X.fx.junk.forEach((j, i) => { j.i = i; });
     X.hud = buildHud({ onKey: (k, d) => this.input(k, d) });
     Object.assign(X, {
       cam: C, launchPie, breakPie, toss, confiscate, cutBudget, cloneStart, cloneStep, cloneEnd, popFake, nearest, targets, clearShots, cloneOn: false, cloneReady: false, target: b, lastJunk: null,
-      special() { play('rtx'); }, relight: () => X.st.relight(), music: id => audio.music(id), finish: r => this.finish(r),
-      keys(sec) { X.hud.keys(touch ? [['◀ ▶', '走'], ['跳', '跳'], ['蹲', '蹲＝防禦'], ['攻擊', '出拳']] : [['← →', '走'], ['↑', '跳'], ['↓', '蹲＝防禦'], ['空白鍵', '出拳']], '方向連按兩下可以衝刺，能閃過他', sec); },
+      special() { play('rtx'); }, summon, relight: () => X.st.relight(), music: id => audio.music(id), finish: r => this.finish(r),
+      keys(sec) { X.hud.keys(touch ? [['◀ ▶', '走'], ['跳', '跳'], ['蹲', '蹲＝防禦'], ['攻擊', '出拳']] : [['← →', '走'], ['↑', '跳'], ['↓', '蹲＝防禦'], ['空白鍵', '出拳'], ['E', '召喚大神']], '方向連按兩下可以衝刺，能閃過他', sec); },
     });
     X.fx.hideAll(); hookReact();
     faceP = portraits(); setFace('me', faceP.me); setFace('boss', faceP.b1);
@@ -193,7 +205,7 @@ export const FIGHT = {
     play('intro'); this.update(0); camera(0);
   },
 
-  input(a, down) { if (down && canSkip()) { skip(); return; } if (F.seq && down) { I[a] = true; if (a === 'f') I.hold = 0; return; } press(a, down); },
+  input(a, down) { if (down && canSkip()) { skip(); return; } if (a === 'g') { if (down) summon(); return; } if (F.seq && down) { I[a] = true; if (a === 'f') I.hold = 0; return; } press(a, down); },
 
   update(dt, real = dt) {
     if (!saved || this.done) return;
@@ -206,7 +218,7 @@ export const FIGHT = {
     else {
       F.time += real;
       if (F.live) { F.clock = Math.min(60, F.clock + sim * TUNE.clock); }
-      stepPlayer(sim); if (!F.seq) stepBoss(sim); if (!F.seq) stepShots(sim);
+      stepPlayer(sim); if (!F.seq) godStep(sim, real); if (!F.seq) stepBoss(sim); if (!F.seq) stepShots(sim);
       if (!F.seq) {
         if (F.lost) { losses++; play('lose'); }
         else if (b.hp <= 0) play(F.phase === 1 ? 'phase2' : 'win');
@@ -225,9 +237,10 @@ export const FIGHT = {
   show(sim, real) { // 只動畫面，不動規則
     animPlayer(sim, real); animBoss(sim, real); poseClones(F.t);
     if (F.moodT > 0) { F.moodT -= real; if (F.moodT <= 0) F.mood = F.combo > 5 ? 1.8 : 1; }
+    X.god.update(real, F.real, F.godT > 0 && narrow() ? (p.x + b.x) / 2 - Math.sign(b.x - p.x || 1) * 1.15 : X.god.st.x);
     X.st.update(real, F.real, F.mood); X.fx.update(F.stop > 0 ? real * .12 : F.seq ? real * Math.max(F.slow, .3) : sim);
     X.hud.bars(p.hp, p.max, p.en, b.hp / b.max, real); X.hud.clock(F.clock);
-    HEAD.set(b.x, 3.15 + (b.y || 0) - (b.pin === 'kneel' || b.pin === 'look' || b.pin === 'sign1' ? .35 : b.plop ? .5 : 0), .5); FOE.set(b.x, 3.0, .5); X.hud.update(real, HEAD, FOE);
+    HEAD.set(b.x, 3.15 + (b.y || 0) - (b.pin === 'kneel' || b.pin === 'look' || b.pin === 'sign1' || b.st === 'worship' ? .35 : b.plop ? .5 : 0), .5); FOE.set(b.x, 3.0, .5); X.hud.update(real, HEAD, FOE);
   },
   idle(dt) { if (saved) { F.real += dt; F.t += dt; this.show(dt, dt); } }, // 結算畫面後面繼續呼吸
   camera(dt) { if (saved) camera(dt); },
@@ -243,7 +256,7 @@ export const FIGHT = {
     if (!saved) return;
     removeEventListener('blur', this.release);
     for (const k of 'lrudf') press(k, false);
-    X.hud.dispose(); X.hr.dispose(); clones.forEach(c => c.dispose()); clones = []; ents = []; X.fx.dispose(); X.bo.g.removeFromParent(); X.bo.dispose(); X.st.dispose();
+    X.hud.dispose(); X.god.dispose(); X.hr.dispose(); clones.forEach(c => c.dispose()); clones = []; ents = []; X.fx.dispose(); X.bo.g.removeFromParent(); X.bo.dispose(); X.st.dispose();
     saved.hidden.forEach(([o, v]) => { o.visible = v; });
     U.uBend.value = saved.bend; applyEnv(saved.env); saved = null; C.want = null;
     renderer.renderLists?.dispose?.();

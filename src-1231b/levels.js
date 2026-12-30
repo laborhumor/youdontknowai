@@ -5,7 +5,7 @@
 //   代碼：h 跳 / b1 b2 b3 滑 / r c 閃 / x 減面 / k 五個綠勾勾 / o 咖啡 / wl wr 蹬牆面（長 12 公尺）
 //         pc 會往旁邊多佔一道（-1 往中、1 往中）/ tp 全寬，滑 / am 會跟著你換道，跳或晃過去
 //         nt 便利貼，閃或滑 / cu 滾過來的游標，閃或跳 / mg 線道 = 杯把那一道，滑 / gd 佔該側＋中間，閃
-//         zz 減面兩次 / iv 0 = 全寬，滑 / es cs pb rm 收集物 / ik 海軍藍墨水（印表機關底用）
+//         zz 減面兩次 / iv 0 = 全寬，滑 / es cs pb rm 收集物 / gp 神級顯示卡（老闆跪拜） / ik 海軍藍墨水（印表機關底用）
 //   理線（cables.js）：cr 走線，第五欄是路徑 [[0, 線道], [轉彎距離, 新線道], …, [總長, 終點線道]]，±9 走牆面；cb 亂線，減面，±.5 佔兩道
 //   需求變更（enemies.js 實作，觸發時會 emit('changeRoute')）：
 //         qm 左右相反、qs 全部往右挪一道：玩家跑到這個距離時，前方 26–43 公尺的障礙當場搬家
@@ -101,7 +101,8 @@ function assemble(def) { // def.seq = 段落名稱；def.t0 = 第一段的起點
   def.seq.forEach((c, i) => { for (const [d, ...rest] of CH[c]) items.push([def.t0 + i * SP + d, ...rest]); });
   const finaleAt = def.t0 + def.seq.length * SP + 6, f = FIN[def.finale];
   for (const [d, k, l] of f.items) items.push([finaleAt + d, k, l]);
-  const { pre, seq, t0, bossSeg, ...rest } = def;
+  if (def.god) items.push([def.t0 + def.god[0] * SP + def.god[1], 'gp', def.god[2]]); // 神級顯示卡：每關一張
+  const { pre, seq, t0, bossSeg, god, ...rest } = def;
   return { ...rest, seq, t0, items: sortS(items), bossAt: bossSeg.map(i => t0 + i * SP), finaleAt, len: finaleAt + f.len };
 }
 
@@ -112,7 +113,7 @@ export const LEVELS = [
     pre: TUT, t0: T0,
     // 緊（灰盒節奏）→ pc 初見 → 鬆 → mg 初見 → 走線初見 → 更緊 → 螺絲
     seq: ['A', 'G', 'B', 'C', 'E', 'pcA', 'G', 'mgA', 'crA', 'W', 'pcmg', 'F'],
-    bossSeg: [1, 5.534, 10.89], finale: 'screw',
+    bossSeg: [1, 5.534, 10.89], finale: 'screw', god: [6, 22, 1],
     lines: {
       start: '客戶寄檔案來了。一個 STEP，1,200 萬面。',
       win: '客戶說：「檔案收到了，我們明天會再寄一版。」',
@@ -125,7 +126,7 @@ export const LEVELS = [
     t0: 30,
     // 蹬牆暖身 → 走線 → zz 初見 → 連段 → 亂線初見 → 走線穿機櫃 → iv 初見 → 鬆 → 走線上牆 → 更緊 → 印表機
     seq: ['wl1', 'crA', 'zzA', 'zig', 'cbA', 'crB', 'ivA', 'rest2', 'wriv', 'cuA', 'crW', 'xiv', 'zzw', 'cbB', 'zig'],
-    bossSeg: [2.55, 6.6, 11.72], finale: 'printer',
+    bossSeg: [2.55, 6.6, 11.72], finale: 'printer', god: [7, 22, 1],
     lines: {
       start: '午休結束，貼圖路徑全斷了。',
       win: '老闆說：「這個藍色不是我要的藍色。」',
@@ -138,7 +139,7 @@ export const LEVELS = [
     t0: 30,
     // tp 初見 → nt 初見 → 需求變更初見 → 鬆 → am 初見 → 變更加碼 → gd 初見 → 更緊 → 進度條
     seq: ['tpA', 'B', 'ntA', 'qmA', 'rest3', 'E', 'amA', 'qsA', 'gdA', 'tph', 'crB', 'G', 'wnt', 'hbcb', 'gdtp', 'qmB'],
-    bossSeg: [.6, 3.65, 10.9], finale: 'bar',
+    bossSeg: [.6, 3.65, 10.9], finale: 'bar', god: [11, 22, 1],
     lines: {
       start: '離下班剩五分鐘，客戶想先看一下。',
       win: '老闆說：「demo 很順。你留一下，我們聊聊。」',
@@ -146,6 +147,50 @@ export const LEVELS = [
     },
   }),
 ];
+
+/* ---------- 難度 ---------- */
+// gap：障礙和障礙之間的空檔放大幾倍；v0 v1：跑速加減；drain hit：老闆追近的速度、撞到扣多少；score：分數倍率；boss dmg：格鬥關老闆血量和傷害
+export const DIFFS = {
+  easy: { name: '輕鬆玩', note: '障礙隔很開，老闆慢一點，分數 0.7 倍', gap: 1.5, v0: -1, v1: -1.8, drain: .7, hit: .65, score: .7, boss: .8, dmg: .65 },
+  normal: { name: '普通', note: '正常上班的節奏', gap: 1, v0: 0, v1: 0, drain: 1, hit: 1, score: 1, boss: 1, dmg: 1 },
+  hard: { name: '難', note: '障礙更密、跑更快，撞到更痛，分數 1.5 倍', gap: .72, v0: .7, v1: 1, drain: 1.15, hit: 1.15, score: 1.5, boss: 1.2, dmg: 1.2 },
+};
+const TIGHT = 11.8, OFFWALL = 16, LOOSE = 34; // 再難也至少留 11.8 公尺（剛從牆上下來留 16）；再輕鬆，超過 34 公尺的空檔就不再拉長，免得整關太長
+// 把整關的空檔拉開或壓緊。牆、走線、需求變更這種有固定長度的東西整組一起搬，不會被拉壞；教學不動
+export function grade(lv, key) {
+  const d = DIFFS[key] || DIFFS.normal, out = { ...lv, diff: DIFFS[key] ? key : 'normal', hitK: d.hit, scoreK: d.score, bossK: d.boss, dmgK: d.dmg };
+  if (lv.mode === 'fight' || d.gap === 1) return out;
+  const from = lv.tutorial ? T0 : 0, body = lv.items.filter(i => i[0] >= from && i[0] < lv.finaleAt), blocks = [];
+  const reach = i => i[1] === 'cr' ? i[4].at(-1)[0] : i[1] === 'wl' || i[1] === 'wr' ? 13 : i[1] === 'qm' || i[1] === 'qs' ? ROUTE.to : 0;
+  for (const i of body) {
+    const c = blocks.at(-1), e = i[0] + reach(i), hz = HAZ(i[1]);
+    const off = i[1][0] === 'w' || i[1] === 'cr';
+    if (c && i[0] <= c.b + 2) { c.b = Math.max(c.b, e); c.hz ||= hz; c.off ||= off; c.zz ||= i[1] === 'zz'; } else blocks.push({ a: i[0], b: e, hz: hz || i[1] === 'cr', off, zz: i[1] === 'zz' });
+  }
+  // 新位置：一塊一塊往後排。壓緊時，障礙塊之間不小於 TIGHT（原本就更近的維持原樣）
+  let lastHz = null;
+  blocks.forEach((c, i) => {
+    if (!i) c.to = c.a; else {
+      const p = blocks[i - 1], n = blocks.slice(i).find(q => q.hz), wide = lastHz && n ? n.a - lastHz.b : 99;
+      c.to = p.to + (p.b - p.a) + (c.a - p.b) * (d.gap > 1 ? Math.max(1, Math.min(d.gap, LOOSE / wide)) : d.gap);
+    }
+    if (c.hz) { if (lastHz) c.to = Math.max(c.to, lastHz.to + (lastHz.b - lastHz.a) + Math.min(lastHz.off || c.zz ? OFFWALL : TIGHT, c.a - lastHz.b)); lastHz = c; }
+  });
+  const map = s => { if (s <= blocks[0].a) return s; let c = blocks[0]; for (const q of blocks) { if (q.a > s) break; c = q; } const n = blocks[blocks.indexOf(c) + 1], w = c.b - c.a; if (s <= c.b) return c.to + s - c.a; const g = n ? (n.to - c.to - w) / (n.a - c.b) : 1; return c.to + w + (s - c.b) * g; };
+  const r1 = v => Math.round(v * 10) / 10, shift = map(lv.finaleAt) - lv.finaleAt;
+  out.items = sortS(lv.items.map(i => [r1(i[0] < from ? i[0] : i[0] < lv.finaleAt ? map(i[0]) : i[0] + shift), ...i.slice(1)]));
+  out.finaleAt = r1(lv.finaleAt + shift); out.len = r1(lv.len + shift);
+  out.v0 = lv.v0 + d.v0; out.v1 = lv.v1 + d.v1; out.drain = lv.drain * d.drain;
+  // 老闆衝刺：搬到附近最不忙的地方
+  const near = [...Array(46)].map((_, i) => (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 4), at = [];
+  for (const s of lv.bossAt) {
+    const m = map(s); let best = 0, c0 = d.gap < 1 ? 2 : 1; // 難：衝刺時允許有一個要專心看的東西
+    for (const o of near) { const q = m + o; if (q < (lv.tutorial ? T0 : 6) || q > out.finaleAt - 20 || at.some(x => Math.abs(x - q) < 105)) continue; const v = out.v0 + (out.v1 - out.v0) * Math.min(1, q / out.len * 1.25), c = sprintBusy(out.items, q, q + SPRINT * v); if (c < c0) { c0 = c; best = q; } }
+    if (best) at.push(r1(best)); // 找不到空檔就少衝一次
+  }
+  out.bossAt = at.sort((a, b) => a - b);
+  return out;
+}
 
 /* ---------- 今日客戶需求 ---------- */
 const POOL = { // 難度階梯：同一天每個人抽到的都一樣
@@ -169,7 +214,7 @@ function rng(str) { // 字串當種子，跨瀏覽器結果一致
   return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 // 前一段結尾到下一段開頭至少要有這麼多公尺，不夠就換一段
-const HAZ = k => !['k', 'o', 'es', 'cs', 'pb', 'rm', 'ik', 'qm', 'qs', 'cr'].includes(k);
+const HAZ = k => !['k', 'o', 'es', 'cs', 'pb', 'rm', 'ik', 'gp', 'qm', 'qs', 'cr'].includes(k);
 const near = i => i[0] - (i[1] === 'cu' ? 10 : i[1] === 'nt' ? 6 : 0);   // 會滾過來的，實際遇到的位置比較近
 const head = c => Math.min(...CH[c].filter(i => HAZ(i[1])).map(near), 99);
 const tail = c => Math.max(...CH[c].filter(i => HAZ(i[1])).map(i => i[0] + (i[1][0] === 'w' ? 12 : 0)), 0);
@@ -200,7 +245,7 @@ export function daily(dateString) {
   return assemble({
     id: 'daily', date: dateString, time: '今日', name, sub: '今日客戶需求', theme: pickOne(THEMES_), music: 'daily',
     tutorial: false, v0: 11, v1: 14.5, drain: 1.25, t0: 30, seq,
-    bossSeg: sprints(seq), finale: pickOne(FINS),
+    bossSeg: sprints(seq), finale: pickOne(FINS), god: [9, 22, 1],
     lines: { start: `客戶說：「${name}？」`, win: `${win}。`, fail: ['客戶說明天會有新的需求。', '全團隊都卡在這一題。', '老闆說：「別人都交了。」'] },
   });
 }

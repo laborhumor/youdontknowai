@@ -13,9 +13,11 @@ export const rnd = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; re
 
 /* ---------- 渲染 ---------- */
 export const canvas = document.getElementById('c');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 手機走省電畫質：影子一次取樣、看得比較近、不開反鋸齒（像素風看不太出來）。網址加 ?hq 可以強制用桌機畫質
+export const lite = matchMedia('(pointer:coarse)').matches && !/[?&]hq\b/.test(location.search);
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = lite ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.16;
 renderer.info.autoReset = false;
@@ -26,7 +28,8 @@ scene.background = SKY;
 scene.fog = new THREE.Fog(SKY, 34, 104);
 
 // 圖層：0 一般、1 老闆（主鏡頭平常看不到他）、2 遠景（後照鏡不畫）、3 已經跑過的高障礙（只有後照鏡畫）
-export const cam = new THREE.PerspectiveCamera(64, 1, .1, 140);
+const SEE = lite ? 88 : 140;           // 看多遠；霧會在這之前全滿
+export const cam = new THREE.PerspectiveCamera(64, 1, .1, SEE);
 cam.layers.enable(2);
 export const rear = new THREE.PerspectiveCamera(48, 1.5, .1, 40);
 rear.layers.enable(1); rear.layers.enable(3);
@@ -34,13 +37,14 @@ rear.layers.enable(1); rear.layers.enable(3);
 const hemi = new THREE.HemisphereLight('#DCEBFF', '#C9B48E', 1.75);
 const sun = new THREE.DirectionalLight('#FFEBC4', 3.1);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(lite ? 1024 : 2048);
 sun.shadow.bias = -.0006;
 sun.shadow.normalBias = .03;
 Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 22, bottom: -16, near: 1, far: 60 });
 const fill = new THREE.DirectionalLight('#EAF2FF', 1.25); // 從前方補光，只影響看到正面的時候
 fill.position.set(3, 3.5, -7);
 scene.add(hemi, sun, sun.target, fill);
+for (const l of [hemi, sun, fill]) l.layers.enable(1); // 只拍老闆的鏡頭也要有光
 
 const DEFAULT_ENV = { sky: '#CFE0F5', fog: [34, 104], hemi: ['#DCEBFF', '#C9B48E', 1.75], sun: { color: '#FFEBC4', intensity: 3.1, offset: [-7, 17, 9] }, exposure: 1.16, fill: ['#EAF2FF', 1.25] };
 let sunOff = DEFAULT_ENV.sun.offset;
@@ -50,7 +54,7 @@ export function applyEnv(theme) { // 主題的天空、霧、光線
   const e = { ...DEFAULT_ENV, ...theme }, su = { ...DEFAULT_ENV.sun, ...e.sun };
   SKY.set(e.sky);
   scene.background = SKY;
-  scene.fog = new THREE.Fog(SKY, e.fog[0], e.fog[1]);
+  scene.fog = new THREE.Fog(SKY, e.fog[0], Math.min(e.fog[1], SEE - 4));
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2];
   sun.color.set(su.color); sun.intensity = su.intensity; sunOff = su.offset;
   fill.color.set(e.fill[0]); fill.intensity = e.fill[1];
@@ -61,7 +65,9 @@ export function moveSun(s) {
   sun.target.position.set(1, 0, -s - 4);
 }
 
-export const view = { dpr: Math.min(devicePixelRatio || 1, 1.5) };
+const TOP = Math.min(devicePixelRatio || 1, 1.5);
+const kept = lite ? +(() => { try { return localStorage.getItem('mtjy-dpr'); } catch { return 0; } })() : 0; // 上次在這支手機上撐得住的解析度
+export const view = { dpr: kept >= .8 && kept < TOP ? kept : TOP, top: TOP };
 export function resize() {
   renderer.setPixelRatio(view.dpr);
   renderer.setSize(innerWidth, innerHeight, false);
@@ -98,13 +104,13 @@ float n_=h3(vec3(floor(vWP.xz*16.),3.)); diffuseColor.rgb*=1.+(n_-.5)*.16*(1.-sm
 // 方塊表面：像素噪點＋每面一圈亮邊暗邊
 const pixelFrag = px => `
 vec3 q_=floor(vLP*${px.toFixed(1)}+.001); vec3 fw3=fwidth(vLP*${px.toFixed(1)}); float k_=1.-smoothstep(.35,1.1,max(fw3.x,max(fw3.y,fw3.z)));
-float n_=h3(q_+17.)*.6+h3(floor(q_/3.)+5.)*.4; float lv=step(.42,n_)+step(.66,n_)-1.; diffuseColor.rgb*=1.+lv*.115*k_*(1.-min(1.,vE));
+float n_=${lite ? 'h3(q_+17.)' : 'h3(q_+17.)*.6+h3(floor(q_/3.)+5.)*.4'}; float lv=step(.42,n_)+step(.66,n_)-1.; diffuseColor.rgb*=1.+lv*.115*k_*(1.-min(1.,vE));
 float ed_=min(min(vF.x,vF.z-vF.x),min(vF.y,vF.w-vF.y))*${px.toFixed(1)}; float up_=step(vF.w*.5,vF.y);
 diffuseColor.rgb*=1.+(up_*.26-.13)*step(ed_,1.)*k_*step(.12,min(vF.z,vF.w));`;
 
 export function blockMat({ px = 32, wave = true, floor = false, map = null, colors = [[.62, .56, .45], [.53, .48, .375]], line = [1, .52, .03] } = {}) {
   const boxy = !floor && !map; // 有 aF/aE 屬性的方塊幾何
-  const m = new THREE.MeshLambertMaterial({ vertexColors: boxy, map, side: wave ? THREE.DoubleSide : THREE.FrontSide });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: boxy, map, side: wave && !lite ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
     s.uniforms.uWave = U.uWave; s.uniforms.uBend = U.uBend;
     s.vertexShader = s.vertexShader
@@ -256,7 +262,7 @@ let repS = -99, repW = -99;
 
 export function rep(parent, gB, gC, sp, n, place, { back = 14, mat = MB, matC = MC, shadow = false, recv = true, len = 0, far = false } = {}) {
   const b = new THREE.InstancedMesh(gB, mat, n), c = gC && new THREE.InstancedMesh(gC, matC, n);
-  b.castShadow = shadow; b.receiveShadow = recv;
+  b.castShadow = shadow && !(lite && far); b.receiveShadow = recv;
   for (const m of [b, c]) if (m) { m.count = 0; m.frustumCulled = false; if (far) m.layers.set(2); parent.add(m); }
   const r = { b, c, sp, n, place, back, len, parent };
   reps.push(r);
@@ -280,7 +286,7 @@ export function updReps(s, force) {
       const k = k0 + i, o = r.place(k);
       if (!o) continue;
       const at = k * r.sp - (o[4] || 0), b = at < w + 5, c = r.c && at + r.len > w - 8;
-      if (!b && !c) continue;
+      if (!b && !c || at - s > SEE + 4) continue;
       tmpM.compose(p_.set(o[0], o[1], -at), q_.setFromEuler(e_.set(0, o[2] || 0, 0)), s_.setScalar(o[3] || 1));
       if (b) r.b.setMatrixAt(nb++, tmpM);
       if (c) r.c.setMatrixAt(nc++, tmpM);

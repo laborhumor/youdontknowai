@@ -20,7 +20,7 @@ export const store = {
 export const P = {};
 { const saved = store.get('mtjy-params', {}); for (const [k, , a, b, , d] of PARAMS) P[k] = clamp(+(saved[k] ?? d) || d, a, b); }
 
-export const opt = { col: false, stress: false, god: false, slow: true };
+export const opt = { col: false, stress: false, god: false, slow: true, diff: store.get('mtjy-diff', 'normal') }; // diff：easy 輕鬆玩、normal 普通、hard 難
 export const S = { mode: 'title', s: 0, t: 0 };
 export const G = {};        // 幾何字典，models.js 填
 export const KINDS = {};    // 物件種類，kinds.js 的 register 填
@@ -37,7 +37,7 @@ export function resetState(level) {
   Object.assign(S, {
     s: 0, x: 0, lane: 0, fromX: 0, lx: 1, y: 0, vy: 0, ground: true, slide: 0, wall: 0, wallT: 0, wallD: 0, v: P.v0,
     fps: 60, score: 0, hits: 0, fixed: 0, perfect: 0, fixN: 0, ck: 0, ckN: 0, cof: 0, inv: 0, stun: 0, cd: 0,
-    jbuf: 0, coy: 0, sbuf: 0, rtx: 0, bossT: 0, bossGap: 14, mute: 0, wordT: 0, bi: 0, last: null, t: 0, shake: 0, lead: P.w0,
+    jbuf: 0, coy: 0, sbuf: 0, rtx: 0, bossT: 0, bossGap: 14, mute: 0, worship: 0, worAt: 0, wordT: 0, bi: 0, last: null, t: 0, shake: 0, lead: P.w0,
     ph: 0, endT: 0, holdS: 0, holdT: 0, camRoll: 0, land: 0, poly: 48e6, fq: [], shown: false, tip: 0, teachT: 0, ts: 1,
     wdT: false, taught: false, yell: 0, grab: null, sw: null, swT: 1, swN: 0, stepT: 0, stepN: 0, yT: 3, muteCd: 0, pst: 1,
     sayT: 0, sayS: '', pull: 0, look: 0, lookT: 2, stagger: 0, buzzT: 1, warn: 0,
@@ -112,7 +112,7 @@ export function hit(o) {
   }
   if (def.onHit?.(o) === false) return;
   S.hits++; S.inv = 1.3; S.stun = .3; S.shake = .5; S.last = o.k;
-  const cost = S.s < S.T0 ? 8 : 12;
+  const cost = (S.s < S.T0 ? 8 : 12) * (S.level?.hitK ?? 1);
   addFps(-cost);
   if (S.s < S.T0) S.fps = Math.max(S.fps, 30);
   sfx.hit();

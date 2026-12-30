@@ -5,6 +5,7 @@ import { BS } from './fight_boss.js';
 import { AI_BEATS } from './fight_hud.js';
 import { F, p, b, X, snd, shake, slowmo, mood, pick, hurt, isPerfect, guarding, perfect, tip, first, gain } from './fight_core.js';
 import { YAW } from './fight_player.js';
+import { bow } from './gpu.js';
 
 const D2 = () => Math.abs(b.x - p.x), ahead = () => (p.x - b.x) * b.face; // ahead：玩家在老闆正面多遠
 const at = T => b.pat < T && b.at >= T;
@@ -221,6 +222,8 @@ export function startAct(name) {
 export function endAct(wait) { b.act?.stop?.(); b.act = null; b.n++; go('idle'); b.wait = wait ?? lerp(.95, .5, 1 - b.hp / b.max) + Math.random() * .25; }
 export function dropAct() { if (b.act) { b.act.stop?.(); b.act = null; b.n++; } b.talk = b.guard = false; }
 export function dizzy(t) { dropAct(); go('dizzy'); b.stun = t; b.chain = 0; }
+export function worship() { dropAct(); b.armor = 0; b.chair = b.plop = b.hop = b.ram = false; b.hitting = 0; b.chain = 0; go('worship'); }
+export function wake() { if (b.st !== 'worship') return; go('idle'); b.wait = 1.0; b.armor = 0; say(pick(['……我剛剛在做什麼？', '大神走了？那繼續。', '膝蓋好痛。']), 1.5); }
 export function trip() { dropAct(); go('down'); b.stun = 2.5; b.vx = b.face * 5; snd('trip', 'boom'); X.st.cheer(5); }
 
 /* ---------- 被打的反應 ---------- */
@@ -228,6 +231,7 @@ export function hookReact() {
   b.react = (m, talk, dir) => {
     b.vx = dir * m.push; const open = !b.act || b.act.open(b.at), low = b.hp <= 0;
     if (low) return;
+    if (b.st === 'worship') { b.vx = dir * m.push * .3; return; } // 在拜大神：不擋、不躲、不硬撐，也打不醒
     if (X.cloneOn) { X.cloneEnd(); say('……你怎麼認出來的？', 1.5); shout('本尊！'); gain(12); slowmo(.45, .25); dizzy(1.7); return; }
     if (b.chair) { breakChair(); return; }
     if (m.low && b.ram) { say('線！誰的線！', 1.4); slowmo(.4, .4); shout('絆倒！'); gain(12); trip(); return; }
@@ -262,6 +266,8 @@ export function stepBoss(dt) {
     const d = D2(), want = F.phase === 1 ? 2.7 : 2.9, k = d > want + .5 ? 1 : d < want - .7 ? -.7 : 0;
     b.vx = damp(b.vx, k * b.face * 2.5, 6, dt); b.ph += dt * Math.abs(b.vx) * 3.4;
     if (b.wait <= 0 && F.live && p.st !== 'down') startAct(choose());
+  } else if (b.st === 'worship') { // 時間到由 fight.js 叫醒
+    b.vx = damp(b.vx, 0, 7, dt); const q = Math.floor((b.t - .35) / .72); if (q !== b.bowN) { b.bowN = q; if (q >= 0) { snd('pray', 'thud'); if (q === 1 || q === 4) say(q === 1 ? '請收下我的膝蓋！' : '求大神賜我算力！', 1.5); } }
   } else {
     b.vx = damp(b.vx, 0, b.st === 'down' ? 4 : 7, dt); b.stun -= dt;
     if (b.st === 'dizzy' && Math.random() < dt * 6) X.fx.cubes.emit(b.x + (Math.random() - .5) * 1.4, b.plop ? 2.5 : 3.1, .5, ['#FFBE2E'], 1, { v: 1.6, s: .12, l: .5, g: 3 });
@@ -309,6 +315,7 @@ export function animBoss(dt, real) {
   else if (b.st === 'flinch') { rig.pose(b.side ? 'hitA' : 'hitB', K(48)); e = mug(.9, -20, 0, b.t < .2); }
   else if (b.st === 'stagger') { rig.play('launch', b.t, K(48)); e = mug(1, -24, 0, b.t < .5); }
   else if (b.st === 'dizzy') { rig.pose(b.plop ? 'plop' : 'dizzy', K(b.plop ? 20 : 14)); const q = Math.sin(T * 5); rig.add('torso', 0, q * 8, q * 7); rig.add('head', 0, q * -14, Math.cos(T * 5) * 12); e = mug(.75, -20, 0, true); }
+  else if (b.st === 'worship') { rig.pose('kneel', K(16)); const q = bow(b.t); rig.add('torso', 14 - q * 62); rig.add('head', 10 - q * 6, 0, b.white > 0 ? 14 : 0); rig.add('uaR', 128 - q * 24); rig.add('uaL', 128 - q * 24); e = mug(.55 + Math.abs(Math.sin(T * 9)) * .4, -26, 0); }
   else if (b.st === 'down') { rig.play('trip', b.t, K(40)); e = mug(1, -20, 0, b.t > .2 && b.t < 1.8); }
   else {
     rig.pose(base, K(13)); const v = Math.abs(b.vx);

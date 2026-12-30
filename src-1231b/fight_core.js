@@ -72,7 +72,7 @@ export function hitBoss(m, o = {}) {
     X.hud.pop('不符成本', 'meh', cx, 2.3); tip('shield', ['↓', '＋', '空白鍵'], ['蹲', '＋', '攻擊'], '盾擋不到腳，掃腿');
     return 'guard';
   }
-  const talk = b.talk, soft = b.st === 'dizzy' || b.st === 'down', tough = !o.force && !talk && !soft && !b.chair && !(m.low && (b.ram || b.guard)) && (b.armor > 0 || b.act && !b.act.open(b.at));
+  const talk = b.talk, soft = b.st === 'dizzy' || b.st === 'down' || b.st === 'worship', tough = !o.force && !talk && !soft && !b.chair && !(m.low && (b.ram || b.guard)) && (b.armor > 0 || b.act && !b.act.open(b.at));
   let dmg = m.dmg * F.assist * (talk ? 2 : 1) * (tough ? TUNE.tough : 1);
   if (F.combo > 6 && !o.force) dmg *= .8;
   b.hp = Math.max(0, b.hp - dmg); F.dmg += dmg;
@@ -91,7 +91,7 @@ export function hitBoss(m, o = {}) {
 export const guarding = () => p.st === 'guard' && p.y <= 0;
 export function isPerfect(w = 0) { return guarding() && p.gT <= (p.pw < TUNE.perfect ? p.pw : Math.max(w, p.pw)); }
 export function hurt(o) {
-  if (p.inv > 0 || p.st === 'down' || p.st === 'lock' || F.seq) return 'inv';
+  if (F.godT > 0 || p.inv > 0 || p.st === 'down' || p.st === 'lock' || F.seq) return 'inv';
   const dir = o.dir || -p.face, dmg = o.dmg * F.ease; // 輸過之後會偷偷放水一點
   if (o.guard !== 'none' && isPerfect(o.pw)) { perfect(o); return 'perfect'; }
   if (guarding() && o.guard !== false && o.guard !== 'none') {

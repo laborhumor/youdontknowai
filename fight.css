@@ -219,3 +219,27 @@
   .ft-pop.hit span{font-size:19px}.ft-pop.big span{font-size:25px}.ft-pop.bad span,.ft-pop.good span{font-size:18px}.ft-pop.meh span{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.ft-side.bump,.ft-combo b.punch{animation:none}}
+
+/* 召喚顯卡大神：桌機看血條下面的 E，手機按左手邊的按鈕；用掉就收起來 */
+.ft-godk{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:2px 12px 3px 4px;background:var(--ink);color:var(--yel);font-size:17px;line-height:1.5;width:max-content}
+.ft-godk b{background:var(--yel);color:var(--ink);padding:0 9px}
+.ft-godk small{color:var(--cream);font-size:14px}
+.ft-called .ft-godk,.ft-called .ft-call,.ft-touch .ft-godk{display:none!important}
+.ft-calling .ft-godk,.ft-pad .ft-call{animation:ft-call .5s infinite alternate}
+.ft-pad .ft-call{animation:none}
+.ft-calling .ft-pad .ft-call{animation:ft-call .4s infinite alternate}
+@keyframes ft-call{to{filter:brightness(1.25);transform:scale(1.06)}}
+.ft-padl{position:relative}
+.ft-pad .ft-call{position:absolute;left:0;bottom:calc(100% + 9px);width:100%;height:46px;font-size:19px;font-weight:900;background:var(--yel);color:var(--ink);box-shadow:inset 0 -5px 0 rgba(120,70,0,.35),inset 0 3px 0 rgba(255,255,255,.5)}
+.ft-touch .ft-hint{bottom:152px}
+.ft-inv{position:absolute;inset:0;overflow:hidden;background:#6B4300}
+.ft-inv[hidden]{display:none}
+.ft-inv i{position:absolute;inset:0;background:linear-gradient(#FFE79A,#FFBE2E 45%,#E99A12);transform-origin:0 50%}
+.ft-inv b{position:absolute;left:12px;top:50%;transform:translateY(-52%);color:var(--ink);font-size:20px;line-height:1;white-space:nowrap}
+@media(max-width:700px){.ft-inv b{font-size:15px;left:7px}}
+@media(max-height:480px){.ft-touch .ft-hint{bottom:12px}.ft-pad .ft-call{height:42px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){.ft-calling .ft-godk,.ft-calling .ft-pad .ft-call{animation:none;outline:4px solid #fff}}
+.ft-card.gold.god{top:auto;bottom:13%}
+.ft-card.gold.god b{font-size:clamp(58px,11vw,150px)}
+.ft-card.gold.god span{background:var(--ink);color:var(--yel);padding:1px 18px 3px}
+@media(max-width:700px){.ft-card.gold.god{bottom:21%}.ft-card.gold.god b{font-size:19vw}}

@@ -5,6 +5,7 @@ import { hero, R, me, cfgOf, dress } from './hero.js';
 import { pick } from './camera.js';
 import { OPTS, PRE, BIO, SW } from './wardrobe.js';
 import { audio, sfx } from './audio.js';
+import { DIFFS } from './levels.js';
 import { progress, skipQueue, bestOf, board, rows, standing, join, decline, todayKey, cleanName } from './board.js';
 
 export const $ = id => document.getElementById(id);
@@ -23,30 +24,31 @@ if (touch) { // 觸控裝置：操作說明換成手勢
 }
 
 /* ---------- HUD ---------- */
-let hudT = 0;
+let hudT = 0; const last = {};
+const txt = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } }, css = (id, k, v) => { const q = id + k; if (last[q] !== v) { last[q] = v; $(id).style[k] = v; } }, cls = (id, v) => { if ($(id).className !== v) $(id).className = v; };
 export function drawHud(dt) {
   const on = S.mode === 'run', f = S.fps, rx = S.rtx > 0;
   hudT -= dt;
-  $('rear').style.display = on ? 'block' : 'none';
+  css('rear', 'display', on ? 'block' : 'none');
   if (hudT > 0) return;
   hudT = .06;
-  $('fpsfill').style.width = (rx ? S.rtx / 6 * 100 : f / 90 * 100) + '%';
-  $('fpsfill').style.background = rx ? '#FFBE2E' : f < 10 ? '#FFFFFF' : f < 30 ? '#E2392A' : '#2F9E8B';
-  $('fpsnum').textContent = rx ? 'FPS 90' : 'FPS ' + Math.ceil(f);
+  css('fpsfill', 'width', Math.round(rx ? S.rtx / 6 * 100 : f / 90 * 100) + '%');
+  css('fpsfill', 'background', rx ? '#FFBE2E' : f < 10 ? '#FFFFFF' : f < 30 ? '#E2392A' : '#2F9E8B');
+  txt('fpsnum', rx ? 'FPS 90' : 'FPS ' + Math.ceil(f));
   const m = `老闆 ${(f / 10).toFixed(1)} 公尺`;
-  $('modet').textContent = rx ? 'RTX ON，老闆看不到車尾燈' : S.mute > 0 ? m + '，在回訊息' : m;
-  $('mode').className = rx ? 'rx' : S.warn > 0 || f < 30 ? 'near' : f < 60 ? 'mid' : '';
-  $('dreadv').style.opacity = on && !rx ? clamp((62 - f) / 55, 0, 1) * .9 : 0;
-  $('rear').className = f < 60 && !rx || S.bossT > 0 ? 'big' : '';
+  txt('modet', S.worship > 0 ? `老闆在拜，拉開 ${Math.round(S.bossGap)} 公尺` : rx ? 'RTX ON，老闆看不到車尾燈' : S.mute > 0 ? m + '，在回訊息' : m);
+  cls('mode', rx ? 'rx' : S.warn > 0 || f < 30 ? 'near' : f < 60 ? 'mid' : '');
+  css('dreadv', 'opacity', on && !rx ? clamp((62 - f) / 55, 0, 1) * .9 : 0);
+  cls('rear', f < 60 && !rx || S.bossT > 0 || S.worship > 0 ? 'big' : '');
   const goal = S.level?.finale ? S.level.finaleAt : S.end - 13;
-  $('dist').textContent = S.finale ? S.finaleDone ? '衝進會議室' : S.level.lines?.finale || '就差這一關' : `離客戶 demo ${Math.max(0, Math.round(goal - S.s))} 公尺`;
-  $('poly').textContent = `場景 ${num(S.poly)} 面`;
-  $('score').textContent = `${num(S.score)} 分`;
+  txt('dist', S.finale ? S.finaleDone ? '衝進會議室' : S.level.lines?.finale || '就差這一關' : `離客戶 demo ${Math.max(0, Math.round(goal - S.s))} 公尺`);
+  txt('poly', `場景 ${num(S.poly)} 面`);
+  txt('score', `${num(S.score)} 分`);
   const gear = [S.shield > 0 && `靜電環 ${S.shield}`, S.white > 0 && `無塵衣 ${S.white.toFixed(1)} 秒`, S.lockFix > 0 && '減面轉圈中'].filter(Boolean).join('　');
-  $('gear').hidden = !gear; $('gear').textContent = gear;
-  $('frost').style.opacity = on && !rx ? clamp((14 - f) / 14, 0, 1) * .45 : 0;
-  $('rtx').style.opacity = rx && on ? 1 : 0;
-  $('rearsay').textContent = S.sayT > 0 ? S.sayS : rx ? '……' : '老闆正在追你';
+  $('gear').hidden = !gear; txt('gear', gear);
+  css('frost', 'opacity', on && !rx ? clamp((14 - f) / 14, 0, 1) * .45 : 0);
+  css('rtx', 'opacity', rx && on ? 1 : 0);
+  txt('rearsay', S.sayT > 0 ? S.sayS : rx ? '……' : '老闆正在追你');
 }
 let cardT = 0;
 export function levelCard(lv) { // 開跑時左下角滑出來的行程牌
@@ -156,6 +158,17 @@ $('dice').onclick = () => {
   store.set('mtjy-mine', me.mine); dress(me.mine); sfx.fix(true); drawPick();
 };
 
+/* ---------- 難度 ---------- */
+export function drawDiff() {
+  for (const e of document.querySelectorAll('.diff')) { for (const b of e.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.d === opt.diff); e.querySelector('p').textContent = DIFFS[opt.diff].note; }
+}
+for (const e of document.querySelectorAll('.diff')) {
+  e.innerHTML = Object.entries(DIFFS).map(([k, d]) => `<button type="button" data-d="${k}">${d.name}</button>`).join('') + '<p></p>';
+  e.onclick = q => { const b = q.target.closest('button'); if (!b) return; opt.diff = b.dataset.d; store.set('mtjy-diff', opt.diff); sfx.ui(); drawDiff(); };
+}
+if (!DIFFS[opt.diff]) opt.diff = 'normal';
+drawDiff();
+
 /* ---------- 今天的行程 ---------- */
 const rankText = (key, best) => { const r = standing(key, best); return `第 ${r.rank} 名，共 ${r.total} 人`; };
 function rankTag(key, best) { const e = el('span', 'slot-rank', rankText(key, best)); e.dataset.key = key; return e; }
@@ -214,6 +227,7 @@ export function showEnd(win, { next, isDaily, ending, g = grade(), fight = null 
   $('file').textContent = fileName() + '.usd';
   const table = fight ? [['分數', num(S.score)], ['剩餘 FPS', fight.fps], ['完美格擋', fight.parry, ' 次'], ['最大連段', fight.combo, ' 下'], ['被打', fight.hits, ' 次'], ['會談', S.time.toFixed(1), ' 秒']].filter(r => r[1] != null).map(([k, v, unit = '']) => [k, (typeof v === 'number' ? num(v) : v) + unit])
     : [['分數', num(S.score)], ['減面', `${S.fixed} / ${S.fixN}，完美 ${S.perfect}`], ['撞擊', S.hits + ' 次'], ['綠勾勾', checks + '%'], ['咖啡', S.cof + ' 杯'], ['跑了', `${meters} 公尺，${S.time.toFixed(1)} 秒`]];
+  const df = DIFFS[lv.diff] || DIFFS.normal; table.splice(1, 0, ['難度', df.score === 1 ? df.name : `${df.name}，分數 ×${df.score}`]);
   $('qa').innerHTML = table.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   drawLog();
   $('nextlv').hidden = !next && !ending; $('nextlv').textContent = ending ? '下班' : next ? `下一關 ${next.time}` : '';

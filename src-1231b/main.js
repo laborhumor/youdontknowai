@@ -1,12 +1,13 @@
 // 主程式：載入各部門模組、關卡流程、每格更新順序、輸入、繪製迴圈。
 import {
-  THREE, renderer, scene, canvas, cam, rear, view, resize, applyEnv, moveSun, U, LW, FLOOR, H, D2R, clamp, lerp, damp, rnd,
+  THREE, renderer, scene, canvas, cam, rear, view, lite, resize, applyEnv, moveSun, U, LW, FLOOR, H, D2R, clamp, lerp, damp, rnd,
   boxes, cads, tor, cyl, mesh, blockMat, textTex, MB, MC, MCmag, MBfix, decor, track, rep, clearReps, updReps, emptyGroup, puff, updParts,
 } from './engine.js';
 import { S, P, opt, G, obs, resetState, clearObs, emit, addFps, hit, pop, bossSay, clearTeach, stage } from './state.js';
 import { act, move, anim, hero, me, dress, R } from './hero.js';
+import './gpu.js';
 import { guard, guardStart } from './guard.js';
-import { boss, BB, hands, updBoss, grabTime, presence, hidePresence, animBoss, swipe } from './boss.js';
+import { boss, BB, hands, updBoss, grabTime, presence, hidePresence, animBoss, swipe, wordSample } from './boss.js';
 import { spawn, updObs, doFix, KINDS } from './kinds.js';
 import { lesson } from './lesson.js';
 import { camera, pick } from './camera.js';
@@ -21,7 +22,7 @@ const { $ } = ui;
 async function dept(file, stub) {
   try { return { ...stub, ...await import(file) }; } catch (e) { console.log('@用替身', file, String(e)); return stub; }
 }
-const [{ LEVELS, daily }, { THEMES }, { FINALES }, , { FIGHT }] = await Promise.all([
+const [{ LEVELS, daily, grade }, { THEMES }, { FINALES }, , { FIGHT }] = await Promise.all([
   dept('./levels.js', stubs), dept('./themes.js', stubs), dept('./finales.js', stubs), dept('./enemies.js', {}), dept('./fight.js', stubs),
 ]);
 if (!LEVELS.some(l => l.mode === 'fight')) LEVELS.push({ id: 'l4', time: '23:59', name: '今天還沒過完', sub: '跟老闆當面談', mode: 'fight', music: 'fight1', items: [], len: 1, v0: 10, lines: { win: '老闆說：「……那明天早上給我。」', fail: ['那今天做完再走。'] } });
@@ -142,7 +143,7 @@ function openSchedule() { audio.init(); idleScene('title'); dailyLevel ||= byId(
 
 function start(id = level.id) {
   audio.init(); guardStart();
-  const lv = byId(id);
+  const lv = grade ? grade(byId(id), opt.diff) : byId(id);
   document.activeElement?.blur?.();
   if (lv.mode === 'fight') { startFight(lv); return; }
   setTheme(lv.theme);
@@ -158,11 +159,12 @@ function start(id = level.id) {
   $('legend').hidden = session > 2;
   feed();
   updReps(0, true);
+  compile(); // 這一關的地板、牆在開跑前先編好
   emit('runStart', lv);
 }
 function opening() { ui.levelCard(level); if (level.lines?.start) bossSay(level.lines.start, 3); }
 function feed() { const it = level.items; while (next < it.length && it[next][0] < S.s + 100) spawn(it[next++]); }
-const nextLevel = () => level.id === 'daily' ? null : LEVELS[LEVELS.indexOf(level) + 1] || null;
+const nextLevel = () => level.id === 'daily' ? null : LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1] || null;
 
 function finish() {
   S.mode = 'fin'; S.endT = 0; S.shown = false; S.slide = 0; S.wall = 0; S.y = 0; S.ground = true;
@@ -176,7 +178,8 @@ function settle() { finishRun(S.mode === 'fin', ui.grade(), S.mode === 'fin' && 
 function finishRun(win, g, first, fight = null) {
   const isDaily = level.id === 'daily', id = isDaily ? 'daily-' + todayKey() : level.id;
   session++;
-  ending = first && !isDaily && level === LEVELS.at(-1); // 第一次破最後一關：看結局
+  S.score = Math.round(S.score * (level.scoreK ?? 1)); // 難度倍率
+  ending = first && !isDaily && level.id === LEVELS.at(-1).id; // 第一次破最後一關：看結局
   const result = { id, win, score: Math.round(S.score), hits: S.hits, time: S.time, grade: ui.GRADES[g] };
   if (win) record(result);
   emit('runEnd', result);
@@ -317,7 +320,7 @@ function setStress(b) {
 
 /* ---------- 繪製 ---------- */
 // 後照鏡：每三格更新一次，畫到小貼圖再貼上去
-const rt = new THREE.WebGLRenderTarget(330, 220, { type: THREE.HalfFloatType, samples: 0 });
+const rt = new THREE.WebGLRenderTarget(lite ? 216 : 330, lite ? 144 : 220, { type: THREE.HalfFloatType, samples: 0 });
 const mirror = new THREE.Scene(), flat = new THREE.Camera();
 {
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -329,7 +332,7 @@ const mirror = new THREE.Scene(), flat = new THREE.Camera();
   q.frustumCulled = false; mirror.add(q);
 }
 for (const h of hands) h.g.traverse(o => o.layers.set(2)); // 大手不出現在後照鏡
-let rf = 0;
+let rf = 0, rearAt = null, prayed = false;
 function drawMirror(r) {
   const shadows = renderer.shadowMap.autoUpdate, near = clamp((6 - S.bossGap) / 4.5, 0, 1), sh = S.shake * .16;
   renderer.shadowMap.autoUpdate = false;
@@ -337,7 +340,11 @@ function drawMirror(r) {
   rear.position.set(S.x * .5 + .5 + (Math.random() - .5) * sh, 1.5 + (Math.random() - .5) * sh, -S.s - 3.3);
   rear.lookAt(S.x * .6 - .25, lerp(1.75, 2.35, near), -S.s + 3);
   rear.fov = lerp(54, 66, near); rear.updateProjectionMatrix();
+  const pray = S.worship > 0; if (pray !== prayed) { prayed = pray; rear.layers.set(pray ? 1 : 0); if (!pray) { rear.layers.enable(1); rear.layers.enable(3); } } // 膜拜時只拍老闆和神卡，不會被別的東西擋住
+  if (pray) { const b = boss.position; rear.position.set(b.x - 7.6, 4.0, b.z - 9.2); rear.lookAt(b.x - .1, 1.25, b.z - 1.5); rear.fov = 42; rear.updateProjectionMatrix(); } // 轉播他膜拜的樣子
+  if (lite) decor.visible = false; // 手機的後照鏡只畫跑道和老闆
   renderer.setRenderTarget(rt); renderer.render(scene, rear); renderer.setRenderTarget(null);
+  decor.visible = true;
   renderer.shadowMap.autoUpdate = shadows;
 }
 function draw(dt) {
@@ -348,9 +355,10 @@ function draw(dt) {
   renderer.render(scene, cam);
   draw.tri = renderer.info.render.triangles; draw.calls = renderer.info.render.calls;
   if (S.mode !== 'run') return;
-  const r = $('rear').getBoundingClientRect(), y = innerHeight - r.bottom;
-  if (!r.width) return;
-  if (rf++ % 3 === 0) drawMirror(r);
+  if (!lite || !(rf & 3) || !rearAt) rearAt = $('rear').getBoundingClientRect(); // 手機每四格才量一次位置，省掉重新排版
+  const r = rearAt, y = innerHeight - r.bottom;
+  if (!r.width) { rearAt = null; return; }
+  if (rf++ % (lite ? 4 : 3) === 0) drawMirror(r);
   renderer.setScissorTest(true); renderer.setScissor(r.left, y, r.width, r.height); renderer.setViewport(r.left, y, r.width, r.height);
   renderer.autoClear = false; renderer.render(mirror, flat); renderer.autoClear = true;
   renderer.setScissorTest(false);
@@ -368,14 +376,14 @@ ui.bind({
   showColliders(b) { opt.col = b; colBox.visible = b; },
   stress: setStress,
 });
-const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'f' };
+const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'f', KeyE: 'g', KeyG: 'g' };
 addEventListener('keyup', e => { const k = KEY[e.code]; if (k && held.has(k)) fightKey(k, false); });
 addEventListener('blur', () => dropKeys());
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input:not([type=range]):not([type=checkbox])')) return;
   const play = S.mode === 'run' || S.mode === 'intro', k = KEY[e.code];
   if (S.mode === 'fight' && k) { e.preventDefault(); if (!e.repeat) fightKey(k, true); return; }
-  if (play && k && !e.target.matches?.('input[type=range]')) { e.preventDefault(); if (!e.repeat) act(k); return; }
+  if (play && k && k !== 'g' && !e.target.matches?.('input[type=range]')) { e.preventDefault(); if (!e.repeat) act(k); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { if (!$('tune').hidden) ui.tuneOpen(false); else pause(S.mode !== 'pause'); }
   else if (e.code === 'KeyT') ui.tuneOpen($('tune').hidden);
   else if (e.code === 'KeyM') ui.toggleMute();
@@ -402,11 +410,33 @@ canvas.addEventListener('pointercancel', () => { pick.drag = false; drag = null;
 guard({ pause });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
+/* ---------- 預熱 ---------- */
+// 卡頓的主因：每種東西第一次出現時，顯示卡才開始編譯它的材質。所以開場先把全部障礙、關底、老闆各做一份，畫一次再丟掉
+const compileBoth = fn => { const a = fn(scene, cam); renderer.setRenderTarget(rt); const b = fn(scene, rear); renderer.setRenderTarget(null); return [a, b]; };
+const compile = () => compileBoth((s, c) => renderer.compile(s, c));
+async function prewarm() {
+  const keep = { ...S }, tick = () => new Promise(r => setTimeout(r, 0));
+  for (const f of Object.values(FINALES)) { try { f.start(LEVELS[0]); compile(); f.dispose?.(); } catch (e) { console.log('@預熱', String(e)); } await tick(); }
+  let z = S.s + 12;
+  for (const k of Object.keys(KINDS)) { if (!KINDS[k].make || k === 'k') continue; try { spawn(k === 'cr' ? [z, k, 0, null, [[0, 0], [9, -1], [18, 0]]] : [z, k, 0]); } catch (e) { console.log('@預熱', k, String(e)); } z += .7; }
+  const extra = wordSample(); extra.position.z = -z; scene.add(extra);
+  await Promise.race([Promise.all(compileBoth((s, c) => renderer.compileAsync(s, c))), new Promise(r => setTimeout(r, 6000))]);
+  // 真的畫一次（藏起來的也畫），驅動程式才會把管線準備好。畫在同一格裡，畫面上看不到
+  const was = []; scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  const cl = cam.layers.mask, rl = rear.layers.mask; cam.layers.enableAll(); rear.layers.enableAll();
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); renderer.render(scene, cam); renderer.autoClear = false; renderer.render(mirror, flat); renderer.autoClear = true; renderer.setScissorTest(false);
+  renderer.setRenderTarget(rt); renderer.render(scene, rear); renderer.setRenderTarget(null);
+  cam.layers.mask = cl; rear.layers.mask = rl; for (const [o, v, c] of was) { o.visible = v; o.frustumCulled = c; }
+  scene.remove(extra); clearObs(); next = 0; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, keep);
+  $('hud').querySelectorAll('.pop,.yell').forEach(e => e.remove());
+}
+
 /* ---------- 迴圈 ---------- */
 let lastT = 0, slow = 0, perfT = 0;
 const ft = [];
 function frame(t) {
   requestAnimationFrame(frame);
+  if (lite && t - lastT < 10.5) return; // 120Hz 手機只畫一半，手機不發燙、速度才穩
   let dt = (t - lastT) / 1000;
   lastT = t;
   if (dt > .5) dt = .016;
@@ -419,12 +449,24 @@ function frame(t) {
   if (perfT > 0) return;
   perfT = .5;
   ui.drawPerf(ft, draw.tri, draw.calls);
-  const avg = ft.reduce((x, y) => x + y, 0) / ft.length;
-  if (avg <= .024 || document.visibilityState !== 'visible') { slow = 0; return; }
-  if (++slow > 5 && view.dpr > .75) { view.dpr = Math.max(.75, view.dpr - .25); slow = 0; resize(); } // 撐不住就自動降解析度
+  if (document.visibilityState !== 'visible' || S.mode === 'pause') { slow = 0; return; }
+  govern();
+}
+// 撐不住就自動降解析度。用中位數看，偶爾一格慢不算；降了兩次都沒有比較快，就是別的原因，還原畫質
+const low = lite ? .85 : .75, tried = []; let locked = false;
+function govern() {
+  if (locked || ft.length < 25) return;
+  const mid = [...ft].sort((a, b) => a - b)[ft.length >> 1];
+  if (mid <= (lite ? .0195 : .024)) { slow = 0; return; }
+  if (++slow < (lite ? 3 : 6) || view.dpr <= low) return;
+  slow = 0; tried.push([view.dpr, mid]);
+  if (tried.length === 3 && mid > tried[0][1] * .92) { view.dpr = tried[0][0]; locked = true; } else view.dpr = Math.max(low, view.dpr - (lite ? .2 : .25));
+  ft.length = 0; resize();
+  if (lite) try { localStorage.setItem('mtjy-dpr', view.dpr); } catch { /* 無痕模式 */ }
 }
 resize();
 toTitle();
+await prewarm().catch(e => console.log('@預熱失敗', String(e)));
 $('load').remove();
 window.__g = {
   S, P, opt, G, U, R, obs, LEVELS, THEMES, FINALES, KINDS, cam, hero, me, pick, renderer, progress,

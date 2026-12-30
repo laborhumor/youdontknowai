@@ -6,6 +6,7 @@ import { MH } from './hero.js';
 import { sfx } from './audio.js';
 import { register } from './kinds.js';
 import { hintOn } from './lesson.js';
+import { worshipStep, shrineAt, hideShrine, bow, WORSHIP } from './gpu.js';
 
 /* ---------- 模型 ---------- */
 export const boss = new THREE.Group(), BB = {};
@@ -88,6 +89,7 @@ register('word', {
     return false;
   },
 });
+export const wordSample = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(wordG, wordMats), new THREE.Mesh(blobG, blobM)); g.children[0].castShadow = true; return g; }; // 預熱用
 function dropWord(s, lane) {
   const g = new THREE.Group(), m = new THREE.Mesh(wordG, wordMats), b = new THREE.Mesh(blobG, blobM);
   m.castShadow = true; m.position.y = 10; b.position.y = .02;
@@ -110,6 +112,7 @@ export function yell(big) {
 export function swipe(sd, d = .78) { S.sw = { sd, t: 0, d }; S.swN++; sfx.whoosh(); }
 
 export function updBoss(dt) {
+  if (worshipStep(dt)) { S.pst = stage(); S.thump = 0; const a = S.level.bossAt || []; while (S.bi < a.length && S.s > a[S.bi]) S.bi++; return; } // 在拜顯卡：不追、不喊、不伸手
   const st = stage(), level = S.level, at = level.bossAt || [];
   if (S.bi < at.length && S.s > at[S.bi]) {
     S.bi++; S.bossT = 5; S.wordT = S.bi === 1 ? 1.9 : .5;
@@ -180,7 +183,7 @@ function wire(hx, hy, hz) {
 export function presence(dt, real) {
   const run = S.mode === 'run' || S.mode === 'intro', st = stage(), f = S.fps, g = S.grab;
   // 影子：FPS 越低，影子越蓋過你
-  let tip = S.rtx > 0 ? -4 : f >= 60 ? lerp(.1, -1.4, (f - 60) / 30) : f >= 30 ? lerp(3.2, .1, (f - 30) / 30) : lerp(6.4, 3.2, clamp((f - 10) / 20, 0, 1));
+  let tip = S.rtx > 0 || S.worship > 0 ? -4 : f >= 60 ? lerp(.1, -1.4, (f - 60) / 30) : f >= 30 ? lerp(3.2, .1, (f - 30) / 30) : lerp(6.4, 3.2, clamp((f - 10) / 20, 0, 1));
   if (g && g.t < .8) tip = 7;
   if (S.mode === 'intro') tip = 2;
   S.tipA = damp(S.tipA ?? 0, tip, g ? 14 : 4.5, dt || real * .3);
@@ -206,7 +209,7 @@ export function presence(dt, real) {
     else { z = lerp(2.2, 6.2, ez(clamp((g.t - .47) / .6, 0, 1))); curl = 1.35; pull = .75 * (1 - clamp((g.t - .47) / .14, 0, 1)); }
     place(h, S.x + g.sd * .75, S.y * .5 + .78, z, curl, g.sd * -.12);
     if (g.t > .24 && g.t < .47) wire(S.x + g.sd * .62, .78, z - .45);
-  } else if (st === 4 && S.mode === 'run') { // 快被追上：一直抓著線
+  } else if (st === 4 && S.mode === 'run' && !(S.worship > 0)) { // 快被追上：一直抓著線
     const h = hands[1], j = Math.sin(S.t * 26) * .05;
     h.note.visible = false; pull = .34 + j * .5;
     place(h, S.x + .8, .8 + S.y * .4, 1.75 + j, 1.35, -.12);
@@ -242,5 +245,10 @@ export function animBoss(dt) {
   BB.R.rotation.x = w * .85; BB.L.rotation.x = -w * .85;
   BB.body.rotation.set((still ? 0 : -.05) + (S.yell > 0 ? -.12 : 0) + (S.stagger > 0 ? Math.sin(S.stagger * 9) * .35 : 0), w * .06, w * .05);
   BB.body.scale.y = 1 + (S.yell > 0 ? Math.sin(S.t * 40) * .03 : 0);
+  if (m === 'run' && S.worship > 0) { // 跪著磕頭
+    const t = WORSHIP - S.worship, k = clamp(t / .3, 0, 1), q = bow(t) * k, z = -S.worAt;
+    boss.position.set(bx, -.62 * k, z); BB.R.rotation.x = BB.L.rotation.x = 1.42 * k; BB.body.rotation.set(-.06 - q * 1.05, 0, 0); BB.body.position.z = q * .35; BB.body.scale.y = 1;
+    shrineAt(bx, z - 3.0, S.t);
+  } else { BB.body.position.z = 0; hideShrine(); }
   boss.rotation.y = m === 'fin' ? damp(boss.rotation.y, S.x > 0 ? -.3 : .3, 5, dt) : 0;
 }

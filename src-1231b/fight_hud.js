@@ -9,14 +9,15 @@ export const AI_BEATS = [.10, .24, .38, .58, .70, .84, 0, 1.06, 1.24];   // 每�
 const HITS = AI_BEATS.filter(t => t > 0);
 
 export function buildHud({ onKey }) {
-  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css', import.meta.url).href; document.head.append(l); }
+  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231b', import.meta.url).href; document.head.append(l); }
   document.getElementById('fight')?.remove();
   const root = el('', `
     <div class="ft-fx"></div><div class="ft-dark"></div>
     <div class="ft-top">
       <div class="ft-side ft-me"><canvas class="ft-face" width="96" height="96"></canvas><div class="ft-info">
-        <div class="ft-bar"><div class="ft-track"><i class="ft-ghost"></i><i class="ft-fill"></i></div><b class="ft-label">FPS <span>90</span></b></div>
+        <div class="ft-bar"><div class="ft-track"><i class="ft-ghost"></i><i class="ft-fill"></i></div><b class="ft-label">FPS <span>90</span></b><div class="ft-inv" hidden><i></i><b></b></div></div>
         <div class="ft-row"><div class="ft-en"><i></i><b>RTX</b></div><div class="ft-lost"></div></div>
+        <div class="ft-godk"><b>E</b>召喚顯卡大神<small>一次</small></div>
         <div class="ft-junk" hidden><span>映像管</span><span>滑鼠</span><span>印表機</span></div>
       </div></div>
       <div class="ft-clock"><b>23:59</b><i>00</i></div>
@@ -31,7 +32,7 @@ export function buildHud({ onKey }) {
     <div class="ft-card"><em></em><b></b><span></span></div>
     <div class="ft-list"></div>
     <div class="ft-bang">！</div>
-    <div class="ft-pad"><div class="ft-padl"><button data-k="l" aria-label="往左走">◀</button><button data-k="r" aria-label="往右走">▶</button></div><div class="ft-padr"><button data-k="u">跳</button><button data-k="d">蹲<small>防禦</small></button><button data-k="f" class="ft-hit">攻擊</button></div></div>`);
+    <div class="ft-pad"><div class="ft-padl"><button data-k="l" aria-label="往左走">◀</button><button data-k="r" aria-label="往右走">▶</button><button data-k="g" class="ft-call">召喚大神</button></div><div class="ft-padr"><button data-k="u">跳</button><button data-k="d">蹲<small>防禦</small></button><button data-k="f" class="ft-hit">攻擊</button></div></div>`);
   root.id = 'fight';
   if (touch) root.classList.add('ft-touch');
   (document.getElementById('fightui') || document.body).prepend(root); // 有主程式的容器就放進去，結算時跟著收起來
@@ -58,7 +59,7 @@ export function buildHud({ onKey }) {
   const keyAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.ft-pad button')?.dataset.k || null;
   const setKey = (id, k) => { const o = held.get(id); if (o === k) return; if (o) { held.delete(id); if (![...held.values()].includes(o)) { onKey(o, false); $(`[data-k=${o}]`).classList.remove('on'); } } if (k) { held.set(id, k); onKey(k, true); $(`[data-k=${k}]`).classList.add('on'); } };
   pad.addEventListener('pointerdown', e => { e.preventDefault(); if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId); setKey(e.pointerId, e.target.closest('button')?.dataset.k); });
-  const mv = e => { if (held.has(e.pointerId)) { const k = keyAt(e); if (k) setKey(e.pointerId, k); } }, up = e => { if (held.has(e.pointerId)) setKey(e.pointerId, null); };
+  const mv = e => { if (held.has(e.pointerId)) { const k = keyAt(e); if (k && k !== 'g') setKey(e.pointerId, k); } }, up = e => { if (held.has(e.pointerId)) setKey(e.pointerId, null); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   pad.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -87,6 +88,9 @@ export function buildHud({ onKey }) {
       c.style.cssText = `left:${r.left + r.width * b}px;top:${r.top}px;width:${r.width * (a - b)}px;height:${r.height}px`;
       root.append(c); c.addEventListener('animationend', () => c.remove()); again(me.side, 'snip');
     },
+    // 召喚：call＝閃一下提醒，used＝用掉了收起來
+    god(s) { root.classList.toggle('ft-calling', s === 'call'); root.classList.toggle('ft-called', s === 'used'); },
+    inv(k, sec) { const e = $('.ft-inv'); e.hidden = !(k > 0); if (k > 0) { e.firstElementChild.style.transform = `scaleX(${k})`; const t = `無敵 ${sec}`; if (e.lastElementChild.textContent !== t) e.lastElementChild.textContent = t; } },
     lost(text) { lost.textContent = text; },
     junk(list, show = true) { $('.ft-junk').hidden = !show; junk.forEach((s, i) => s.classList.toggle('on', !!list[i])); },
     combo(n, note = '') { if (n < 2) { T.combo = 0; combo.className = 'ft-combo'; return; } combo.firstElementChild.textContent = n; combo.lastElementChild.textContent = note || '連擊'; combo.className = 'ft-combo on' + (n >= 10 ? ' hot' : ''); again(combo.firstElementChild, 'punch'); T.combo = 1.6; },
