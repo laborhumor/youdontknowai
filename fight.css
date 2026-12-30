@@ -220,7 +220,7 @@
 }
 @media(prefers-reduced-motion:reduce){.ft-side.bump,.ft-combo b.punch{animation:none}}
 
-/* 召喚退休老學長：桌機看血條下面的 E，手機按左手邊的按鈕；用掉就收起來 */
+/* 召喚 CEO：桌機看血條下面的 E，手機按左手邊的按鈕；用掉就收起來 */
 .ft-godk{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:2px 12px 3px 4px;background:var(--ink);color:var(--yel);font-size:17px;line-height:1.5;width:max-content}
 .ft-godk b{background:var(--yel);color:var(--ink);padding:0 9px}
 .ft-godk small{color:var(--cream);font-size:14px}
