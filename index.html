@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>明天就要</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23E2392A' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23FFFBF0' d='M1 2h2v1H1zM5 2h2v1H5zM2 4h4v3H2z'/%3E%3C/svg%3E">
+<meta property="og:title" content="明天就要">
+<meta property="og:description" content="客戶明天就要，老闆今天就要。digital twin 工程師的 3D 跑酷遊戲。">
+<meta property="og:image" content="https://laborhumor.github.io/youdontknowai/cover.jpg">
+<meta property="og:url" content="https://laborhumor.github.io/youdontknowai/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="第三人稱 3D 跑酷遊戲。你是 digital twin 工程師，前面是爛 CAD，後面是老闆，他今天就要。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fight.css">
+</head>
+<body>
+<canvas id="c" aria-label="遊戲畫面"></canvas>
+
+<!-- 標題 -->
+<div id="title" hidden>
+  <h1>明天就要</h1>
+  <p class="tag">客戶明天就要，老闆今天就要</p>
+  <dl class="keys">
+    <dt>← →</dt><dd>換道。在最邊再往外按，有牆就能蹬牆</dd>
+    <dt>↑</dt><dd>跳</dd>
+    <dt>↓</dt><dd>滑鏟</dd>
+    <dt>空白鍵</dt><dd>減面。老闆太吵時也能叫他閉嘴</dd>
+  </dl>
+  <div class="go"><button id="start">開始上班</button><button id="rankbtn" class="plain">排行榜</button></div>
+</div>
+
+<!-- 選角 -->
+<div id="pick" hidden>
+  <div id="pickpanel" role="dialog" aria-label="選擇角色">
+    <div id="pickscroll"><h2>今天誰來加班？</h2><div id="cards"></div><dl id="bio"></dl><div id="custom" hidden></div></div>
+    <div class="go"><button id="go">打卡</button><button id="dice" class="plain" hidden>隨機</button><button id="back" class="plain">返回</button></div>
+  </div>
+</div>
+
+<!-- 今天的行程（選關） -->
+<div id="sched" role="dialog" aria-labelledby="schedh" hidden>
+  <h2 id="schedh">今天的行程</h2>
+  <div class="slots" id="slots"></div>
+  <div class="row"><button id="schedrank" class="plain">排行榜</button><button id="schedwho" class="plain">換角色</button><button id="schedskip" class="plain">我是主管，直接插隊</button><button id="schedback" class="plain">回標題</button></div>
+</div>
+
+<!-- 遊戲中 -->
+<div id="hud" hidden>
+  <div id="dreadv"></div><div id="frost"></div><div id="rtx"></div>
+  <div id="fpsbox">
+    <div id="fpsbar"><div id="fpsfill"></div><i style="left:11.1%"></i><i style="left:33.3%"></i><span id="fpsnum">FPS 60</span></div>
+    <div id="mode"><b id="modet">正常</b></div>
+  </div>
+  <div id="left"><div id="dist"></div><div id="poly"></div><div id="score">0 分</div><div id="gear" hidden></div></div>
+  <div id="rear"><span>老闆來電</span><p id="rearsay">我今天就要</p></div>
+  <div id="say">喔，其實明天也可以。</div>
+  <div id="teach"><div id="teachk"></div><p id="teachp"></p></div>
+  <div id="legend"><span><b>← →</b> 換道</span><span><b>↑</b> 跳</span><span><b>↓</b> 滑鏟</span><span><b>空白鍵</b> 減面</span></div>
+  <div id="lvcard"><span id="lvtime"></span><b id="lvname"></b></div>
+  <div id="intro" hidden><div id="introsay">我今天就要！</div><div id="introgoal">衝進客戶 demo 會議室，別被他追上</div></div>
+  <button id="pausebtn" class="plain">暫停</button>
+</div>
+
+<!-- 格鬥關：fight.js 把自己的血條、對白、觸控鈕都放進 #fightui -->
+<div id="fightui" hidden><button id="fightpause" class="plain">暫停</button></div>
+
+<!-- 結算／錯誤回報 -->
+<div id="end" class="dlg" role="dialog" aria-labelledby="endh" hidden>
+  <header id="endbar">錯誤回報</header>
+  <main>
+    <h2 id="endh"></h2><p id="endp"></p><div id="stamp" hidden></div>
+    <p id="filerow">存檔：<span id="file"></span></p>
+    <table id="qa"></table>
+    <div id="rankbox" hidden>
+      <p class="rankline" id="rankline"></p>
+      <p class="rankgap" id="rankgap"></p>
+      <ol class="board" id="endboard"></ol>
+      <p class="board-note" id="endnote"></p>
+    </div>
+    <div class="row"><button id="nextlv" hidden>下一關</button><button id="again">重試</button><button id="tosched" class="plain">今天的行程</button><button id="sharebtn" class="plain" hidden>複製成績</button><button id="swap" class="plain">換角色</button><button id="ignore" class="plain">假裝沒看到</button></div>
+    <details><summary>試玩紀錄（只存在這台電腦的瀏覽器）</summary><table id="log"></table><button id="copylog" class="plain">複製紀錄</button></details>
+  </main>
+</div>
+
+<!-- 排行榜 -->
+<div id="rank" role="dialog" aria-labelledby="rankh" hidden>
+  <div class="rankpanel">
+    <h2 id="rankh">排行榜</h2>
+    <div class="tabs" id="ranktabs" role="tablist"></div>
+    <ol class="board" id="rankboard" tabindex="0"></ol>
+    <p class="board-note" id="ranknote"></p>
+    <div class="row"><button id="rankback">返回</button><button id="rankcopy" class="plain">複製我的成績</button><button id="rankname" class="plain">改暱稱</button><button id="rankleave" class="plain">撤下我的成績</button></div>
+  </div>
+</div>
+
+<!-- 第一次上榜：問暱稱 -->
+<div id="nickbox" class="dlg" role="dialog" aria-labelledby="nickh" hidden>
+  <header>簽收單</header>
+  <main>
+    <h2 id="nickh">成績要用什麼名字上榜？</h2>
+    <form id="nickform">
+      <label for="nick">暱稱，最多 12 個字</label>
+      <input id="nick" maxlength="24" autocomplete="off">
+      <p class="board-note">能打開這個遊戲的人都看得到你的暱稱和成績</p>
+      <div class="row"><button id="nickgo" type="submit">上榜</button><button id="nickno" type="button" class="plain">不上榜</button></div>
+    </form>
+  </main>
+</div>
+
+<!-- 三關全破 -->
+<div id="ending" role="dialog" aria-labelledby="endingh" hidden>
+  <p id="endingp"></p>
+  <h2 id="endingh">「喔，其實明天也可以。」</h2>
+  <p id="endings"></p>
+  <button id="endinggo">下班</button>
+</div>
+
+<!-- 暫停 -->
+<div id="pause" class="dlg" role="dialog" aria-label="暫停" hidden>
+  <header>暫停</header>
+  <main><h2>去開個會，馬上回來</h2>
+    <div class="row"><button id="resume">繼續</button><button id="restart" class="plain">重跑這關</button><button id="quit" class="plain">今天的行程</button><button id="mutebtn" class="plain" aria-pressed="false">靜音</button><button id="tune2" class="plain">調手感</button></div>
+  </main>
+</div>
+
+<!-- 調手感 -->
+<aside id="tune" hidden aria-label="調手感面板">
+  <h2>調手感</h2>
+  <p>邊跑邊拉，立刻生效。</p>
+  <div id="sliders"></div>
+  <label class="chk"><input type="checkbox" id="opt-col">顯示碰撞框</label>
+  <label class="chk"><input type="checkbox" id="opt-stress">壓力測試：200 座機櫃</label>
+  <label class="chk"><input type="checkbox" id="opt-god">無敵（練手感用）</label>
+  <label class="chk"><input type="checkbox" id="opt-slow" checked>新手教學慢動作</label>
+  <label class="chk"><input type="checkbox" id="opt-mute">靜音</label>
+  <div id="perf">實際效能</div>
+  <div class="row"><button id="copyp">複製參數</button><button id="resetp" class="plain">還原預設</button><button id="closet" class="plain">關閉</button></div>
+</aside>
+<div id="load">正在開啟檔案，請稍候</div>
+
+<script>
+// 沒有 WebGL 就講清楚，不要讓人一直等
+(() => {
+  const el = document.getElementById('load'), say = t => { if (el.isConnected) { el.textContent = t; el.style.whiteSpace = 'normal'; el.style.width = 'min(86vw,520px)'; el.style.textAlign = 'center'; } };
+  let ok = false; try { const g = document.createElement('canvas').getContext('webgl2'); ok = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+  if (!ok) say('這個瀏覽器沒有開啟 3D 功能。請更新 Chrome、Edge 或 Safari，或在瀏覽器設定裡打開「硬體加速」再重新整理。');
+  else setTimeout(() => say('還在載入。如果等很久，請重新整理一次。'), 20000);
+})();
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
