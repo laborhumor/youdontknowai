@@ -12,9 +12,9 @@
 <meta name="description" content="第三人稱 3D 跑酷遊戲。你是 digital twin 工程師，前面是爛 CAD，後面是老闆，他今天就要。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="base.css">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="fight.css">
+<link rel="stylesheet" href="base.css?v=1231a">
+<link rel="stylesheet" href="style.css?v=1231a">
+<link rel="stylesheet" href="fight.css?v=1231a">
 </head>
 <body>
 <canvas id="c" aria-label="遊戲畫面"></canvas>
@@ -29,6 +29,7 @@
     <dt>↓</dt><dd>滑鏟</dd>
     <dt>空白鍵</dt><dd>減面。老闆太吵時也能叫他閉嘴</dd>
   </dl>
+  <div class="diff" role="group" aria-label="難度"></div>
   <div class="go"><button id="start">開始上班</button><button id="rankbtn" class="plain">排行榜</button></div>
 </div>
 
@@ -43,6 +44,7 @@
 <!-- 今天的行程（選關） -->
 <div id="sched" role="dialog" aria-labelledby="schedh" hidden>
   <h2 id="schedh">今天的行程</h2>
+  <div class="diff" role="group" aria-label="難度"></div>
   <div class="slots" id="slots"></div>
   <div class="row"><button id="schedrank" class="plain">排行榜</button><button id="schedwho" class="plain">換角色</button><button id="schedskip" class="plain">我是主管，直接插隊</button><button id="schedback" class="plain">回標題</button></div>
 </div>
@@ -150,6 +152,6 @@
   else setTimeout(() => say('還在載入。如果等很久，請重新整理一次。'), 20000);
 })();
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src-1231a/main.js"></script>
 </body>
 </html>

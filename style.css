@@ -375,3 +375,16 @@ kbd{background:var(--yel);border:5px solid var(--ink);box-shadow:inset 0 5px 0 r
   #lvcard,#lvcard.on{bottom:60px}
   #pausebtn{left:12px;bottom:10px}
 }
+
+/* 難度三選一（標題和行程表共用） */
+.diff{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;align-self:flex-start;gap:0}
+.diff button{min-height:52px;padding:6px 26px 10px;font-size:19px;font-weight:900;background:var(--paper);color:var(--ink);margin-left:calc(var(--px)*-1)}
+.diff button:first-child{margin-left:0}
+.diff button[aria-pressed=true]{background:var(--ink);color:var(--yel);box-shadow:none}
+.diff p{grid-column:1/-1;margin:0;padding:5px 14px 6px;background:var(--ink);color:var(--cream);font-size:15px;font-weight:700;line-height:1.35}
+@media(max-width:700px){
+  .diff{grid-template-columns:repeat(3,1fr);align-self:stretch}
+  .diff button{padding:6px 4px 10px;font-size:18px}
+  .diff p{font-size:14px}
+}
+@media(max-height:480px){.diff button{min-height:44px;padding:3px 20px 6px;font-size:16px}.diff p{font-size:13px;padding:3px 12px}}
