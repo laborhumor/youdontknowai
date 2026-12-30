@@ -209,7 +209,7 @@ export function grade() { // 減面 45、綠勾勾 25、撞擊 30
   const g = S.fixed / Math.max(1, S.fixN) * 45 + S.ck / Math.max(1, S.ckN) * 25 + Math.max(0, 30 - S.hits * 8);
   return g > 84 ? 0 : g > 50 ? 1 : 2;
 }
-export function showEnd(win, { next, isDaily, ending, g = grade(), fight = null }) {
+export function showEnd(win, { next, isDaily, ending, g = grade(), fight = null, fair = true }) {
   const lv = S.level, cause = KINDS[S.last], checks = Math.round(S.ck / Math.max(1, S.ckN) * 100), meters = Math.round(S.s);
   runNo++;
   runs.push({ n: runNo, l: lv.time || lv.id, r: win ? '準時' : '沒趕上', d: fight ? '' : meters, h: S.hits, f: fight ? '' : `${S.fixed}/${S.fixN}`, s: Math.round(S.score) });
@@ -228,15 +228,17 @@ export function showEnd(win, { next, isDaily, ending, g = grade(), fight = null 
   const table = fight ? [['分數', num(S.score)], ['剩餘 FPS', fight.fps], ['完美格擋', fight.parry, ' 次'], ['最大連段', fight.combo, ' 下'], ['被打', fight.hits, ' 次'], ['會談', S.time.toFixed(1), ' 秒']].filter(r => r[1] != null).map(([k, v, unit = '']) => [k, (typeof v === 'number' ? num(v) : v) + unit])
     : [['分數', num(S.score)], ['減面', `${S.fixed} / ${S.fixN}，完美 ${S.perfect}`], ['撞擊', S.hits + ' 次'], ['綠勾勾', checks + '%'], ['咖啡', S.cof + ' 杯'], ['跑了', `${meters} 公尺，${S.time.toFixed(1)} 秒`]];
   const df = DIFFS[lv.diff] || DIFFS.normal; table.splice(1, 0, ['難度', df.score === 1 ? df.name : `${df.name}，分數 ×${df.score}`]);
+  if (win && !fair) table.push(['排行榜', '開過無敵或調過手感，這次不計分']);
   $('qa').innerHTML = table.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   drawLog();
   $('nextlv').hidden = !next && !ending; $('nextlv').textContent = ending ? '下班' : next ? `下一關 ${next.time}` : '';
   $('again').textContent = win ? '再跑一次' : '重試'; $('again').className = next || ending ? 'plain' : '';
-  lastRun = win ? { key: isDaily ? 'daily' : lv.id, level: lv, run: { s: Math.round(S.score), t: S.time, h: S.hits } } : null;
-  $('rankbox').hidden = $('sharebtn').hidden = !win;
+  lastRun = win && fair ? { key: isDaily ? 'daily' : lv.id, level: lv, run: { s: Math.round(S.score), t: S.time, h: S.hits, x: lv.diff } } : null;
+  $('rankbox').hidden = $('sharebtn').hidden = !lastRun;
+  if (win) board.refresh();
   drawEndRank();
   $('end').querySelector('main').scrollTop = $('end').scrollTop = 0;
-  if (win && board.mustAsk) askName(); else focus($('nextlv').hidden ? $('again') : $('nextlv'));
+  if (lastRun && board.mustAsk) askName(); else focus($('nextlv').hidden ? $('again') : $('nextlv'));
 }
 function drawLog() {
   const t = $('log');
@@ -246,13 +248,16 @@ function drawLog() {
 
 /* ---------- 排行榜 ---------- */
 let lastRun = null, tab = 'l1', from = 'title', tabNames = {}, levelList = [];
-const NOTE = () => board.shared ? board.joined ? '全團隊共用榜' : '全團隊共用榜，你的成績還沒上榜' : '只有這台電腦的紀錄';
+const HERE = touch ? '這台手機' : '這台電腦', WHOSE = () => board.kind === 'all' ? '所有玩家的排行榜' : '全團隊共用榜';
+const NOTE = () => !board.shared ? board.kind === 'all' ? `現在連不上排行榜，先顯示${HERE}的紀錄` : `只有${HERE}的紀錄`
+  : board.pending ? `${WHOSE()}。你的成績還沒送出，連上網路會自動補送` : !board.canJoin ? `${WHOSE()}。你目前只能看，不能上榜` : board.joined ? WHOSE() : `${WHOSE()}，你的成績還沒上榜`;
+const LV = x => x && x !== 'normal' && DIFFS[x] ? DIFFS[x].name + '，' : '';
 const HITS = key => key === 'l4' ? '被打' : '撞';
 function rowOf(r, key) { // 名字和數字都是別人寫的，一律用 textContent
   const li = el('li', (r.me ? 'me ' : '') + (r.rank <= 3 ? 'top' + r.rank : '')), img = el('img', 'face');
   img.alt = ''; img.width = img.height = 48;
   faceInto(img, r.cfg);
-  li.append(el('span', 'rank', r.rank), img, el('span', 'who', r.name), el('b', 'pts', `${num(r.s)} 分`), el('span', 'meta', `${r.t.toFixed(1)} 秒，${HITS(key)} ${r.h} 次${r.me ? '，這是你' : ''}`));
+  li.append(el('span', 'rank', r.rank), img, el('span', 'who', r.name), el('b', 'pts', `${num(r.s)} 分`), el('span', 'meta', `${LV(r.x)}${r.t.toFixed(1)} 秒，${HITS(key)} ${r.h} 次${r.me ? '，這是你' : ''}`));
   if (r.me) li.setAttribute('aria-current', 'true');
   return li;
 }
@@ -260,14 +265,14 @@ function drawEndRank() {
   if (!lastRun) return;
   const st = standing(lastRun.key, lastRun.run), best = bestOf(lastRun.key);
   $('rankline').textContent = `這次第 ${st.rank} 名，共 ${st.total} 人`;
-  $('rankgap').textContent = (st.above ? `離第 ${st.rank - 1} 名差 ${num(st.above.s - lastRun.run.s)} 分。` : st.total > 1 ? '目前第一，今天先不要更新檔案。' : '目前只有你交件。') + (best && best.s > lastRun.run.s ? `你的最佳是 ${num(best.s)} 分。` : '');
+  $('rankgap').textContent = (st.above ? st.above.s === lastRun.run.s ? `跟第 ${st.rank - 1} 名同分，輸在時間。` : `離第 ${st.rank - 1} 名差 ${num(st.above.s - lastRun.run.s)} 分。` : st.total > 1 ? '目前第一，今天先不要更新檔案。' : '目前只有你交件。') + (best && best.s > lastRun.run.s ? `你的最佳是 ${num(best.s)} 分。` : '');
   $('endboard').replaceChildren(...st.near.map(r => rowOf(r, lastRun.key)));
   $('endnote').textContent = NOTE();
 }
 export function openRank(levels, back = 'title', key) {
   from = back; levelList = levels; tabNames = { ...Object.fromEntries(levels.map(l => [l.id, l.time])), daily: '今日客戶需求' };
   tab = key || tab;
-  show('rank'); drawRank();
+  show('rank'); drawRank(); board.refresh();
   focus($('ranktabs').querySelector('[aria-selected=true]'));
 }
 function drawRank() {
@@ -280,8 +285,8 @@ function drawRank() {
   $('ranknote').textContent = NOTE();
   $('rankcopy').hidden = !bestOf(tab);
   $('rankname').textContent = board.joined ? '改暱稱' : '我要上榜';
-  $('rankname').hidden = !board.shared && !board.joined;
-  $('rankleave').hidden = !(board.shared && board.joined);
+  $('rankname').hidden = !(board.canJoin && (board.shared || board.joined));
+  $('rankleave').hidden = !(board.canJoin && board.shared && board.joined);
 }
 $('ranktabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.key; sfx.ui(); $('rankboard').scrollTop = 0; drawRank(); focus($('ranktabs').querySelector('[aria-selected=true]')); };
 $('ranktabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const k = Object.keys(tabNames); tab = k[(k.indexOf(tab) + d + k.length) % k.length]; drawRank(); focus($('ranktabs').querySelector('[aria-selected=true]')); };
@@ -293,7 +298,7 @@ board.onChange(() => { // 榜單有新資料：只更新正在看的那一塊
 // 純文字成績，貼到群組用
 function shareText(key, name, run) {
   const st = standing(key, run);
-  return `《明天就要》${name}\n${num(run.s)} 分，${run.t.toFixed(1)} 秒，${HITS(key)} ${run.h} 次\n${board.shared ? `全團隊第 ${st.rank} 名` : `這台電腦第 ${st.rank} 名`}\n存檔：${fileName()}.usd`;
+  return `《明天就要》${name}\n${num(run.s)} 分，${run.t.toFixed(1)} 秒，${HITS(key)} ${run.h} 次\n${board.shared ? `${board.kind === 'all' ? '全部玩家' : '全團隊'}第 ${st.rank} 名，共 ${st.total} 人` : `${HERE}第 ${st.rank} 名`}\n存檔：${fileName()}.usd`;
 }
 $('sharebtn').onclick = e => lastRun && copy(shareText(lastRun.key, `${lastRun.level.time} ${lastRun.level.name}`, lastRun.run), e.currentTarget);
 $('rankcopy').onclick = e => { const b = bestOf(tab), lv = levelList.find(l => l.id === tab); if (b) copy(shareText(tab, tab === 'daily' ? `今日客戶需求 ${todayKey()}` : `${tabNames[tab]} ${lv?.name || ''}`.trim(), b), e.currentTarget); };
@@ -323,7 +328,7 @@ function sliders() {
     const i = $('p-' + k), label = () => { $('v-' + k).textContent = `${+(+P[k]).toFixed(2)} ${u}`; };
     i.value = P[k]; label();
     i.oninput = () => {
-      P[k] = +i.value;
+      P[k] = +i.value; S.fair = false;
       if (k === 'w0' && P.w1 < P.w0) { P.w1 = P.w0; $('p-w1').value = P.w1; $('p-w1').oninput(); }
       label(); store.set('mtjy-params', P);
     };
@@ -345,7 +350,7 @@ export const toggleMute = () => setMuted(!muted);
 setMuted(muted);
 $('opt-mute').onchange = e => setMuted(e.target.checked);
 $('mutebtn').onclick = toggleMute;
-$('opt-god').onchange = e => { opt.god = e.target.checked; };
+$('opt-god').onchange = e => { opt.god = e.target.checked; if (opt.god) S.fair = false; };
 $('opt-slow').onchange = e => { opt.slow = e.target.checked; };
 
 export function drawPerf(ft, tri, calls) {

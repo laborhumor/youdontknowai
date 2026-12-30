@@ -47,8 +47,11 @@ export function resetState(level) {
     white: 0,       // 無塵衣：剩餘秒數，無敵
     lockFix: 0,     // 減面被鎖住的秒數
     finale: null, finaleT: 0, finaleDone: false, end: 0, time: 0,
+    fair: isFair(), // 開無敵或調過手感就不計分
   });
 }
+
+export const isFair = () => !opt.god && PARAMS.every(([k, , , , , d]) => P[k] === d);
 
 /* ---------- 事件 ---------- */
 // runStart runEnd fix perfect hit pickup wordLand stage rtx changeRoute shield

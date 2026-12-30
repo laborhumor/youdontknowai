@@ -3,7 +3,7 @@ import {
   THREE, renderer, scene, canvas, cam, rear, view, lite, resize, applyEnv, moveSun, U, LW, FLOOR, H, D2R, clamp, lerp, damp, rnd,
   boxes, cads, tor, cyl, mesh, blockMat, textTex, MB, MC, MCmag, MBfix, decor, track, rep, clearReps, updReps, emptyGroup, puff, updParts,
 } from './engine.js';
-import { S, P, opt, G, obs, resetState, clearObs, emit, addFps, hit, pop, bossSay, clearTeach, stage } from './state.js';
+import { isFair, S, P, opt, G, obs, resetState, clearObs, emit, addFps, hit, pop, bossSay, clearTeach, stage } from './state.js';
 import { act, move, anim, hero, me, dress, R } from './hero.js';
 import './gpu.js';
 import { guard, guardStart } from './guard.js';
@@ -139,7 +139,7 @@ function reset(lv) {
 function idleScene(mode) { reset(LEVELS[0]); setTheme(LEVELS[0].theme); S.mode = mode; S.s = 40; S.lead = 60; U.uWave.value = 100; gate.visible = false; clearTeach(); updReps(S.s, true); }
 function toTitle() { idleScene('title'); ui.show('title'); audio.music('title'); }
 function openPick() { audio.init(); idleScene('select'); ui.show('pick'); ui.drawPicker(); audio.music('title'); }
-function openSchedule() { audio.init(); idleScene('title'); dailyLevel ||= byId('daily'); ui.show('sched'); ui.drawSchedule(LEVELS, dailyLevel); audio.music('title'); }
+function openSchedule() { audio.init(); idleScene('title'); if (dailyLevel?.date !== todayKey()) dailyLevel = byId('daily'); ui.show('sched'); ui.drawSchedule(LEVELS, dailyLevel); audio.music('title'); }
 
 function start(id = level.id) {
   audio.init(); guardStart();
@@ -176,14 +176,14 @@ function finish() {
 function crash() { S.mode = 'dead'; S.endT = 0; S.shown = false; S.slide = 0; S.wall = 0; S.ground = true; sfx.crash(); clearTeach(); }
 function settle() { finishRun(S.mode === 'fin', ui.grade(), S.mode === 'fin' && !progress.best[level.id]); } // 演出結束，結算
 function finishRun(win, g, first, fight = null) {
-  const isDaily = level.id === 'daily', id = isDaily ? 'daily-' + todayKey() : level.id;
+  const isDaily = level.id === 'daily', id = isDaily ? 'daily-' + (level.date || todayKey()) : level.id, fair = S.fair !== false && isFair();
   session++;
   S.score = Math.round(S.score * (level.scoreK ?? 1)); // 難度倍率
   ending = first && !isDaily && level.id === LEVELS.at(-1).id; // 第一次破最後一關：看結局
-  const result = { id, win, score: Math.round(S.score), hits: S.hits, time: S.time, grade: ui.GRADES[g] };
+  const result = { id, win, score: Math.round(S.score), hits: S.hits, time: S.time, grade: ui.GRADES[g], x: level.diff || 'normal', fair };
   if (win) record(result);
   emit('runEnd', result);
-  ui.showEnd(win, { next: win ? nextLevel() : null, isDaily, ending, g, fight });
+  ui.showEnd(win, { next: win ? nextLevel() : null, isDaily, ending, g, fight, fair });
 }
 let ending = false;
 function goNext() { if (leaveEnd()) return; const n = nextLevel(); if (n) start(n.id); }
