@@ -9,7 +9,7 @@ export const AI_BEATS = [.10, .24, .38, .58, .70, .84, 0, 1.06, 1.24];   // æ¯å
 const HITS = AI_BEATS.filter(t => t > 0);
 
 export function buildHud({ onKey }) {
-  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231f', import.meta.url).href; document.head.append(l); }
+  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231h', import.meta.url).href; document.head.append(l); }
   document.getElementById('fight')?.remove();
   const root = el('', `
     <div class="ft-fx"></div><div class="ft-dark"></div>
