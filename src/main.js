@@ -5,6 +5,7 @@ import {
 } from './engine.js';
 import { S, P, opt, G, obs, resetState, clearObs, emit, addFps, hit, pop, bossSay, clearTeach, stage } from './state.js';
 import { act, move, anim, hero, me, dress, R } from './hero.js';
+import { guard, guardStart } from './guard.js';
 import { boss, BB, hands, updBoss, grabTime, presence, hidePresence, animBoss, swipe } from './boss.js';
 import { spawn, updObs, doFix, KINDS } from './kinds.js';
 import { lesson } from './lesson.js';
@@ -140,7 +141,7 @@ function openPick() { audio.init(); idleScene('select'); ui.show('pick'); ui.dra
 function openSchedule() { audio.init(); idleScene('title'); dailyLevel ||= byId('daily'); ui.show('sched'); ui.drawSchedule(LEVELS, dailyLevel); audio.music('title'); }
 
 function start(id = level.id) {
-  audio.init();
+  audio.init(); guardStart();
   const lv = byId(id);
   document.activeElement?.blur?.();
   if (lv.mode === 'fight') { startFight(lv); return; }
@@ -398,6 +399,7 @@ canvas.addEventListener('pointerup', () => {
   drag = null;
 });
 canvas.addEventListener('pointercancel', () => { pick.drag = false; drag = null; dropKeys(); });
+guard({ pause });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
 /* ---------- 迴圈 ---------- */

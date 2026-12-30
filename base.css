@@ -1,7 +1,8 @@
 /* 墊底樣式（取自灰盒＋新畫面的最低限度排版）。美術總監的 style.css 載在這份之後。 */
 :root{--ink:#10231F;--cream:#F6F1E6;--teal:#2F9E8B;--navy:#263F63;--red:#E2392A;--yel:#FFBE2E;--mag:#D1009A}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
+html{position:fixed;inset:0;overflow:hidden;touch-action:none}
 body{margin:0;overflow:hidden;background:#CFE0F5;color:var(--ink);font:500 16px/1.5 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color-scheme:light;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;will-change:transform}
 button{font:inherit;font-weight:900;color:var(--ink);background:var(--yel);border:4px solid var(--ink);padding:10px 22px;min-height:44px;cursor:pointer}
