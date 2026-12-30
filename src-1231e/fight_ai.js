@@ -223,7 +223,7 @@ export function endAct(wait) { b.act?.stop?.(); b.act = null; b.n++; go('idle');
 export function dropAct() { if (b.act) { b.act.stop?.(); b.act = null; b.n++; } b.talk = b.guard = false; }
 export function dizzy(t) { dropAct(); go('dizzy'); b.stun = t; b.chain = 0; }
 export function worship() { dropAct(); b.armor = 0; b.chair = b.plop = b.hop = b.ram = false; b.hitting = 0; b.chain = 0; go('worship'); }
-export function wake() { if (b.st !== 'worship') return; go('idle'); b.wait = 1.0; b.armor = 0; say(pick(['……我剛剛在做什麼？', '大神走了？那繼續。', '膝蓋好痛。']), 1.5); }
+export function wake() { if (b.st !== 'worship') return; go('idle'); b.wait = 1.0; b.armor = 0; say(pick(['……我剛剛在做什麼？', '土地公走了？那繼續。', '膝蓋好痛。']), 1.5); }
 export function trip() { dropAct(); go('down'); b.stun = 2.5; b.vx = b.face * 5; snd('trip', 'boom'); X.st.cheer(5); }
 
 /* ---------- 被打的反應 ---------- */
@@ -267,7 +267,7 @@ export function stepBoss(dt) {
     b.vx = damp(b.vx, k * b.face * 2.5, 6, dt); b.ph += dt * Math.abs(b.vx) * 3.4;
     if (b.wait <= 0 && F.live && p.st !== 'down') startAct(choose());
   } else if (b.st === 'worship') { // 時間到由 fight.js 叫醒
-    b.vx = damp(b.vx, 0, 7, dt); const q = Math.floor((b.t - .35) / .72); if (q !== b.bowN) { b.bowN = q; if (q >= 0) { snd('pray', 'thud'); if (q === 1 || q === 4) say(q === 1 ? '請收下我的膝蓋！' : '求大神賜我算力！', 1.5); } }
+    b.vx = damp(b.vx, 0, 7, dt); const q = Math.floor((b.t - .35) / .72); if (q !== b.bowN) { b.bowN = q; if (q >= 0) { snd('pray', 'thud'); if (q === 1 || q === 4) say(q === 1 ? '請收下我的膝蓋！' : '土地公賜我算力！', 1.5); } }
   } else {
     b.vx = damp(b.vx, 0, b.st === 'down' ? 4 : 7, dt); b.stun -= dt;
     if (b.st === 'dizzy' && Math.random() < dt * 6) X.fx.cubes.emit(b.x + (Math.random() - .5) * 1.4, b.plop ? 2.5 : 3.1, .5, ['#FFBE2E'], 1, { v: 1.6, s: .12, l: .5, g: 3 });
