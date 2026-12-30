@@ -120,10 +120,10 @@ function popFake(e) { // 打到假的：爆開，還附免責聲明
 function cloneEnd() { X.cloneOn = false; b.hitting = 0; for (const e of ents) if (e.fake && e.alive) burst(e); ents = []; }
 function nearest() { if (!X.cloneOn) return b; let r = b, d = 99; for (const e of ents) if (e.alive && Math.abs(e.x - p.x) < d) { d = Math.abs(e.x - p.x); r = e.real ? b : e; } return r; }
 const targets = () => !X.cloneOn ? ONLY : X.cloneReady ? ents.filter(e => e.alive).map(e => e.real ? b : e) : [];
-/* ================= GPU 大神（一場一次） ================= */
+/* ================= 退休老學長（一場一次） ================= */
 function summon() { if (F.godUsed || !F.live || F.seq || F.lost || b.hp <= 0) return; F.godUsed = true; play('summon'); }
 function godStep(sim, real) {
-  if (!(F.godT > 0)) { if (!F.godUsed && !F.godTip && F.live && p.hp < 40) { F.godTip = true; X.hud.god('call'); X.hud.hint(['E'], ['召喚'], '快撐不住了，召喚 GPU 大神', 2.6, true); } return; }
+  if (!(F.godT > 0)) { if (!F.godUsed && !F.godTip && F.live && p.hp < 40) { F.godTip = true; X.hud.god('call'); X.hud.hint(['E'], ['召喚'], '快撐不住了，召喚退休老學長', 2.6, true); } return; }
   F.godT -= real; X.fx.rays.material.opacity = .3; if (b.st !== 'worship' && b.st !== 'lock') worship();   // 放完大絕之後繼續跪
   p.glow = .045 + Math.sin(F.real * 14) * .03; X.st.glow(6 + Math.sin(F.real * 9) * 2, '#FFBE2E', X.god.st.x, 2.8, -1.2);
   if (Math.random() < sim * 26) X.fx.cubes.emit(p.x + (Math.random() - .5) * 1.4, .2, .6, ['#FFBE2E', '#FFF3C8'], 1, { dy: 1, v: 3.4, sp: .2, s: .1, l: .6, g: 0 });
@@ -191,7 +191,7 @@ export const FIGHT = {
     Object.assign(X, {
       cam: C, launchPie, breakPie, toss, confiscate, cutBudget, cloneStart, cloneStep, cloneEnd, popFake, nearest, targets, clearShots, cloneOn: false, cloneReady: false, target: b, lastJunk: null,
       special() { play('rtx'); }, summon, relight: () => X.st.relight(), music: id => audio.music(id), finish: r => this.finish(r),
-      keys(sec) { X.hud.keys(touch ? [['◀ ▶', '走'], ['跳', '跳'], ['蹲', '蹲＝防禦'], ['攻擊', '出拳']] : [['← →', '走'], ['↑', '跳'], ['↓', '蹲＝防禦'], ['空白鍵', '出拳'], ['E', '召喚大神']], '方向連按兩下可以衝刺，能閃過他', sec); },
+      keys(sec) { X.hud.keys(touch ? [['◀ ▶', '走'], ['跳', '跳'], ['蹲', '蹲＝防禦'], ['攻擊', '出拳']] : [['← →', '走'], ['↑', '跳'], ['↓', '蹲＝防禦'], ['空白鍵', '出拳'], ['E', '召喚']], '方向連按兩下可以衝刺，能閃過他', sec); },
     });
     X.fx.hideAll(); hookReact();
     faceP = portraits(); setFace('me', faceP.me); setFace('boss', faceP.b1);
