@@ -9,7 +9,7 @@ export const AI_BEATS = [.10, .24, .38, .58, .70, .84, 0, 1.06, 1.24];   // 每�
 const HITS = AI_BEATS.filter(t => t > 0);
 
 export function buildHud({ onKey }) {
-  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231b', import.meta.url).href; document.head.append(l); }
+  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231d', import.meta.url).href; document.head.append(l); }
   document.getElementById('fight')?.remove();
   const root = el('', `
     <div class="ft-fx"></div><div class="ft-dark"></div>
@@ -17,7 +17,7 @@ export function buildHud({ onKey }) {
       <div class="ft-side ft-me"><canvas class="ft-face" width="96" height="96"></canvas><div class="ft-info">
         <div class="ft-bar"><div class="ft-track"><i class="ft-ghost"></i><i class="ft-fill"></i></div><b class="ft-label">FPS <span>90</span></b><div class="ft-inv" hidden><i></i><b></b></div></div>
         <div class="ft-row"><div class="ft-en"><i></i><b>RTX</b></div><div class="ft-lost"></div></div>
-        <div class="ft-godk"><b>E</b>召喚顯卡大神<small>一次</small></div>
+        <div class="ft-godk"><b>E</b>召喚 GPU 大神<small>一次</small></div>
         <div class="ft-junk" hidden><span>映像管</span><span>滑鼠</span><span>印表機</span></div>
       </div></div>
       <div class="ft-clock"><b>23:59</b><i>00</i></div>

@@ -120,12 +120,12 @@ function popFake(e) { // 打到假的：爆開，還附免責聲明
 function cloneEnd() { X.cloneOn = false; b.hitting = 0; for (const e of ents) if (e.fake && e.alive) burst(e); ents = []; }
 function nearest() { if (!X.cloneOn) return b; let r = b, d = 99; for (const e of ents) if (e.alive && Math.abs(e.x - p.x) < d) { d = Math.abs(e.x - p.x); r = e.real ? b : e; } return r; }
 const targets = () => !X.cloneOn ? ONLY : X.cloneReady ? ents.filter(e => e.alive).map(e => e.real ? b : e) : [];
-/* ================= 顯卡大神（一場一次） ================= */
+/* ================= GPU 大神（一場一次） ================= */
 function summon() { if (F.godUsed || !F.live || F.seq || F.lost || b.hp <= 0) return; F.godUsed = true; play('summon'); }
 function godStep(sim, real) {
-  if (!(F.godT > 0)) { if (!F.godUsed && !F.godTip && F.live && p.hp < 40) { F.godTip = true; X.hud.god('call'); X.hud.hint(['E'], ['召喚'], '快撐不住了，召喚顯卡大神', 2.6, true); } return; }
+  if (!(F.godT > 0)) { if (!F.godUsed && !F.godTip && F.live && p.hp < 40) { F.godTip = true; X.hud.god('call'); X.hud.hint(['E'], ['召喚'], '快撐不住了，召喚 GPU 大神', 2.6, true); } return; }
   F.godT -= real; X.fx.rays.material.opacity = .3; if (b.st !== 'worship' && b.st !== 'lock') worship();   // 放完大絕之後繼續跪
-  p.glow = .045 + Math.sin(F.real * 14) * .03; X.st.glow(11 + Math.sin(F.real * 9) * 3, '#FFBE2E', X.god.st.x, 2.8, -1.2);
+  p.glow = .045 + Math.sin(F.real * 14) * .03; X.st.glow(6 + Math.sin(F.real * 9) * 2, '#FFBE2E', X.god.st.x, 2.8, -1.2);
   if (Math.random() < sim * 26) X.fx.cubes.emit(p.x + (Math.random() - .5) * 1.4, .2, .6, ['#FFBE2E', '#FFF3C8'], 1, { dy: 1, v: 3.4, sp: .2, s: .1, l: .6, g: 0 });
   X.hud.inv(F.godT / GOD, Math.ceil(F.godT)); if (F.godT <= 0) endGod();
 }
@@ -237,7 +237,7 @@ export const FIGHT = {
   show(sim, real) { // 只動畫面，不動規則
     animPlayer(sim, real); animBoss(sim, real); poseClones(F.t);
     if (F.moodT > 0) { F.moodT -= real; if (F.moodT <= 0) F.mood = F.combo > 5 ? 1.8 : 1; }
-    X.god.update(real, F.real, F.godT > 0 && narrow() ? (p.x + b.x) / 2 - Math.sign(b.x - p.x || 1) * 1.15 : X.god.st.x);
+    X.god.update(real, F.real, F.godT > 0 && narrow() ? (p.x + b.x) / 2 - Math.sign(b.x - p.x || 1) * 1.5 : X.god.st.x);
     X.st.update(real, F.real, F.mood); X.fx.update(F.stop > 0 ? real * .12 : F.seq ? real * Math.max(F.slow, .3) : sim);
     X.hud.bars(p.hp, p.max, p.en, b.hp / b.max, real); X.hud.clock(F.clock);
     HEAD.set(b.x, 3.15 + (b.y || 0) - (b.pin === 'kneel' || b.pin === 'look' || b.pin === 'sign1' || b.st === 'worship' ? .35 : b.plop ? .5 : 0), .5); FOE.set(b.x, 3.0, .5); X.hud.update(real, HEAD, FOE);
