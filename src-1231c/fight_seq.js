@@ -3,7 +3,7 @@
 import { MBfix, applyEnv, clamp, damp, ez, lerp, mesh } from './engine.js';
 import { G } from './state.js';
 import { F, p, b, I, X, MV, TUNE, snd, shake, mood, hitBoss, comboEnd } from './fight_core.js';
-import { dropAct, dizzy } from './fight_ai.js';
+import { dropAct, dizzy, worship } from './fight_ai.js';
 
 const on = T => F.seq.pt < T && F.seq.t >= T;
 const pinP = (n, k) => { p.pin = n; p.pinK = k || 14; }, pinB = (n, mug, k) => { b.pin = n; b.mug = mug; b.pinK = k || 12; };
@@ -13,6 +13,7 @@ export function shot(px, py, pz, tx, ty, tz, fov, k = 0) { const c = X.cam; c.wa
 const tall = () => innerWidth / innerHeight < .8;           // 直式螢幕鏡頭要退遠一點
 const far = z => tall() ? z * 1.75 : z;
 
+export const GOD = 5; // 召喚後無敵幾秒
 export function play(name, arg) {
   const s = SEQ[name]; F.seq = { name, t: 0, pt: -1, arg, step: s.step, sim: s.sim ?? 0 };
   p.vx = b.vx = 0; X.hud.unhint(); X.hud.bang(false); I.fBuf = I.uBuf = 0;
@@ -70,6 +71,23 @@ const SEQ = {
         X.fx.rays.visible = false; X.hud.rtx(false); X.st.light(1, 6); X.st.glow(0, '#FFBE2E', 0, 0, 0); X.st.show(F.phase === 1 ? 'p1' : 'p2'); b.y = 0; b.spin = 0; X.bo.low.rotation.x = 0; p.st = 'free'; p.inv = .8; endSeq(); dizzy(1.6); b.hop = true;
         if (b.hp <= 0) return; b.lowT = 1.1; X.hud.say('我怎麼變方的？', 1.2);
       }
+    },
+  },
+
+  /* 召喚顯卡大神（一場一次）：我方補滿、五秒無敵，老闆跪下來拜 */
+  summon: {
+    start() { X.clearShots(); dropAct(); comboEnd(); F.dark = false; X.hud.dark(false); X.bo.setLow(false); b.lowT = 0; b.y = 0; b.chair = b.plop = false; X.st.chair.visible = false; X.bo.show(F.phase === 1 ? 'phone' : 'calc'); X.hud.rtx(false); X.fx.rays.visible = false; X.fx.cord.visible = false;
+      b.st = p.st = 'lock'; p.mv = null; p.y = p.vy = 0; p.inv = 0; b.face = p.x < b.x ? -1 : 1; p.face = -b.face; X.hud.cine(true); X.hud.hush(true); X.hud.god('used'); X.st.light(.3, 10); X.hud.flash('#FFF3C8', .85, .35); pinP('charge', 30); pinB('look', { jaw: .4, brow: -14 }); snd('god', 'full'); F.gx = clamp(p.x - p.face * 1.9, -F.half - .6, F.half + .6); },
+    step(t) {
+      const f = p.face, R = X.fx.rays, cx = F.gx * .62 + p.x * .38; // 鏡頭看大神和主角中間
+      if (on(0)) shot(p.x + f * 2.1, .7, far(3.3), p.x, 1.5, 0, 46); if (on(.03)) shot(p.x + f * 1.8, .75, far(2.9), p.x, 1.7, 0, 42, 2);
+      if (on(.34)) { pinP('win', 26); X.god.show(F.gx); R.visible = true; X.st.glow(26, '#FFBE2E', F.gx, 2.6, -1); shake(.35); mood(2, 7); X.st.cheer(5); shot(cx + f * .5, .8, far(7.6), cx + f * .2, 2.1, -1.5, 48); }
+      if (t > .34) { R.position.set(F.gx, 2.9, -3.7); R.scale.setScalar(11 + Math.sin(t * 9) * .5); R.material.opacity = t < 1.3 ? .8 : .4; p.glow = .06 + Math.sin(t * 30) * .03; }
+      if (on(.36)) shot(cx + f * .2, 1.0, far(6.7), cx, 2.3, -1.5, 46, 1.4);
+      if (on(.55)) { X.hud.card('顯卡大神', 'FPS 補滿　無敵 5 秒', '', 1.4, 'gold god'); X.fx.ring(p.x, .05, .4, 7, .6, '#FFBE2E', true); X.fx.cubes.emit(F.gx, 3, -1.5, ['#FFBE2E', '#FFF3C8', '#8CF7DE'], 46, { dy: .4, v: 9, s: .15, g: 2, l: 1 }); }
+      if (on(.8)) { p.max = TUNE.fps; p.hp = p.max; p.cuts = 0; p.noPack = p.noShoes = 0; X.hud.pop('FPS 補滿', 'good', p.x, 2.7); snd('cof', 'cof'); }
+      if (on(1.3)) { shot(b.x + b.face * 2.6, 1.3, far(5.0), b.x + b.face * .5, 1.35, 0, 42); pinB('kneel', { jaw: 1, brow: -26 }, 22); snd('kneel', 'thud'); shake(.3); X.hud.say('大……大神！', 1.1); X.fx.cubes.emit(b.x, .1, .3, ['#8FB7B2', '#fff'], 14, { dy: .5, v: 5 }); }
+      if (on(2.05)) { p.st = 'free'; endSeq(); worship(); F.godT = GOD; X.st.light(.78, 5); X.hud.unhint(); X.hud.hint(['空白鍵'], ['攻擊'], '他沒有防備，盡量打', 1.8, true); }
     },
   },
 

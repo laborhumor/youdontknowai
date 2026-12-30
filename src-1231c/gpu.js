@@ -44,7 +44,7 @@ export function worshipStep(dt) {
   S.mute = Math.max(S.mute, .15); S.bossT = 0; S.bossGap = S.s - S.worAt;
   addFps(6.2 * dt);
   const T = WORSHIP - S.worship, p = T - dt;
-  if (p < 1.8 && T >= 1.8) bossSay('請大神保佑明天交得出來。', 1.6);
+  if (p < 1.8 && T >= 1.8) bossSay('保佑明天交得出來。', 1.6);
   const beat = q => Math.floor((q - .35) / .72); if (T > .35 && beat(T) !== beat(p)) sfx.pray();
   if (!S.worship) { S.bossGap = Math.min(S.bossGap, 16); bossSay('……等等，我今天就要！', 1.8); shrine.visible = false; }
   return true;

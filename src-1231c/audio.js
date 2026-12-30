@@ -124,6 +124,7 @@ const bank = {
   rtx_hit() { const t = now(); tone(62, t, .9, { type: 'sine', f2: 22, v: .95 }); noise(t, .6, .5, 160); arp([1046, 1318, 1568, 2093], .05, .5, { type: 'triangle', v: .1 }); },
   catch() { const t = now(); noise(t, .05, .26, 1500); arp([523, 784], .06, .16, { type: 'triangle', v: .16 }); },
   god() { const t = now(); tone(98, t, 1.1, { type: 'sine', f2: 65, v: .5 }); arp([392, 494, 587, 784, 988, 1174, 1568], .075, .7, { type: 'triangle', v: .13 }); for (const f of [392, 494, 587]) tone(f, t + .55, 1.3, { type: 'sine', v: .09, at: .2 }); }, // 大神降臨
+  god_bye() { arp([1174, 988, 784, 587], .07, .4, { type: 'triangle', v: .1 }); },
   pray() { const t = now(); tone(120, t, .16, { type: 'sine', f2: 50, v: .4 }); noise(t, .05, .14, 400); tone(1318, t + .02, .5, { type: 'sine', v: .05 }); }, // 磕頭＋一聲磬
   assemble() { const t = now(); for (let i = 0; i < 5; i++) noise(t + i * .07, .04, .3, 1200 + i * 500); arp([392, 523, 659, 784, 1046], .07, .3, { type: 'triangle', v: .13 }); },
   fall() { const t = now(); tone(85, t, .26, { type: 'sine', f2: 28, v: .7 }); noise(t, .16, .26, 260); },
