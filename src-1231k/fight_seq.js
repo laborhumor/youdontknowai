@@ -84,7 +84,7 @@ const SEQ = {
       if (on(.34)) { pinP('win', 26); X.god.show(F.gx); R.visible = true; X.st.glow(9, '#FFBE2E', F.gx, 2.6, -1); shake(.35); mood(2, 7); X.st.cheer(5); shot(cx + f * .5, 1.0, far(7.0), cx + f * .2, 1.75, -1.5, 48); }
       if (t > .34) { R.position.set(F.gx, 2.9, -3.7); R.scale.setScalar(11 + Math.sin(t * 9) * .5); R.material.opacity = t < 1.3 ? .8 : .4; p.glow = .06 + Math.sin(t * 30) * .03; }
       if (on(.36)) shot(cx + f * .2, 1.1, far(6.2), cx, 1.75, -1.5, 46, 1.4);
-      if (on(.55)) { X.hud.card('CEO 降臨', 'FPS 補滿　無敵 5 秒', '「明天就好。」', 1.4, 'gold god'); X.fx.ring(p.x, .05, .4, 7, .6, '#FFBE2E', true); X.fx.cubes.emit(F.gx, 3, -1.5, ['#FFBE2E', '#FFF3C8', '#8CF7DE'], 46, { dy: .4, v: 9, s: .15, g: 2, l: 1 }); }
+      if (on(.55)) { X.hud.card('CEO 降臨', 'FPS 補滿　無敵 5 秒', '「效益報告好了嗎？」', 1.4, 'gold god'); X.fx.ring(p.x, .05, .4, 7, .6, '#FFBE2E', true); X.fx.cubes.emit(F.gx, 3, -1.5, ['#FFBE2E', '#FFF3C8', '#8CF7DE'], 46, { dy: .4, v: 9, s: .15, g: 2, l: 1 }); }
       if (on(.8)) { p.max = TUNE.fps; p.hp = p.max; p.cuts = 0; p.noPack = p.noShoes = 0; X.hud.pop('FPS 補滿', 'good', p.x, 2.7); snd('cof', 'cof'); }
       if (on(1.3)) { shot(b.x + b.face * 2.6, 1.3, far(5.0), b.x + b.face * .5, 1.35, 0, 42); pinB('kneel', { jaw: 1, brow: -26 }, 22); snd('kneel', 'thud'); shake(.3); X.hud.say('執……執行長！', 1.1); X.fx.cubes.emit(b.x, .1, .3, ['#8FB7B2', '#fff'], 14, { dy: .5, v: 5 }); }
       if (on(2.05)) { p.st = 'free'; endSeq(); worship(); F.godT = GOD; X.st.light(.78, 5); X.hud.unhint(); X.hud.hint(['空白鍵'], ['攻擊'], '他沒有防備，盡量打', 1.8, true); }
@@ -146,7 +146,7 @@ const SEQ = {
       if (on(5.3)) { { const T = tall(), o = T ? 0 : 1.0; shot(b.x - f * 1.05 + o, 1.7, T ? 11.4 : 6.8, b.x - f * 1.05 + o, T ? .1 : 1.6, 0, 42, 2.2); } pinB('look', { talk: true, brow: -14, lid: .2 }, 8); X.hud.say('那明天早上給我。', 2.4, 'big'); snd('boss_low', 'bossin'); pinP('win', 14); }
       if (t > 4.1 && Math.random() < dt * 26) X.fx.cubes.emit(b.x - f * 1 + (Math.random() - .5) * 9, 5.4, -1.5 + Math.random() * 2.5, ['#FFBE2E', '#E2392A', '#2F9E8B', '#D1009A', '#fff', '#8CC4EA'], 1, { dy: -.1, v: 1.5, s: .15, l: 2.6, g: 2.4 });
       if (t > 5.3) { const q = Math.abs(Math.sin((t - 5.3) * 6)); p.y = q * .42; if (Math.floor((t - 5.3) * 1.9) !== Math.floor((t - dt - 5.3) * 1.9)) X.st.cheer(4.5); }
-      if (on(6.2)) { X.hud.approve(['新螢幕', '椅子 12 張', '咖啡機一台']); snd('list', 'cof'); }
+      if (on(6.2)) { X.hud.approve(['新螢幕', '椅子 12 張', '咖啡機一台', 'Ansys', '機械手臂', 'Adobe']); snd('list', 'cof'); }
       if (on(9.4)) X.finish('win');
     },
   },

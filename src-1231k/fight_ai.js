@@ -267,7 +267,7 @@ export function stepBoss(dt) {
     b.vx = damp(b.vx, k * b.face * 2.5, 6, dt); b.ph += dt * Math.abs(b.vx) * 3.4;
     if (b.wait <= 0 && F.live && p.st !== 'down') startAct(choose());
   } else if (b.st === 'worship') { // 時間到由 fight.js 叫醒
-    b.vx = damp(b.vx, 0, 7, dt); const q = Math.floor((b.t - .35) / .72); if (q !== b.bowN) { b.bowN = q; if (q >= 0) { snd('pray', 'thud'); if (q === 1 || q === 4) say(q === 1 ? '明天！明天就好！' : '我什麼都沒說！', 1.5); } }
+    b.vx = damp(b.vx, 0, 7, dt); const q = Math.floor((b.t - .35) / .72); if (q !== b.bowN) { b.bowN = q; if (q >= 0) { snd('pray', 'thud'); if (q === 1 || q === 4) say(q === 1 ? '報告……明天給您！' : '還、還在算！', 1.5); } }
   } else {
     b.vx = damp(b.vx, 0, b.st === 'down' ? 4 : 7, dt); b.stun -= dt;
     if (b.st === 'dizzy' && Math.random() < dt * 6) X.fx.cubes.emit(b.x + (Math.random() - .5) * 1.4, b.plop ? 2.5 : 3.1, .5, ['#FFBE2E'], 1, { v: 1.6, s: .12, l: .5, g: 3 });

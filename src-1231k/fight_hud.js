@@ -9,7 +9,7 @@ export const AI_BEATS = [.10, .24, .38, .58, .70, .84, 0, 1.06, 1.24];   // 每�
 const HITS = AI_BEATS.filter(t => t > 0);
 
 export function buildHud({ onKey }) {
-  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231i', import.meta.url).href; document.head.append(l); }
+  if (!document.querySelector('link[href*="fight.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../fight.css?v=1231k', import.meta.url).href; document.head.append(l); }
   document.getElementById('fight')?.remove();
   const root = el('', `
     <div class="ft-fx"></div><div class="ft-dark"></div>
@@ -111,7 +111,7 @@ export function buildHud({ onKey }) {
     dark(b) { root.classList.toggle('ft-off', b); },
     cine(b) { root.classList.toggle('ft-cine', b); },
     rtx(b) { root.classList.toggle('ft-rtx', b); },
-    approve(items) { list.innerHTML = `<h3>核准清單</h3>${items.map((t, i) => `<p style="animation-delay:${.25 + i * .32}s"><b>✓</b>${t}</p>`).join('')}`; again(list, 'on'); },
+    approve(items) { list.innerHTML = `<h3>核准清單</h3>${items.map((t, i) => `<p style="animation-delay:${.25 + i * .22}s"><b>✓</b>${t}</p>`).join('')}`; again(list, 'on'); },
     // 每格：對話框跟著老闆的頭、跳字跟著世界座標
     update(dt, head, foe) {
       if (T.say > 0) { T.say -= dt; if (T.say <= 0) say.className = 'ft-say'; else place(say, head.x, head.y, head.z, 0, 0, Math.min(innerWidth * .3, 180), innerHeight > 480 ? 190 : 160); }
